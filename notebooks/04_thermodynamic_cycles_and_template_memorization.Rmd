@@ -1,0 +1,283 @@
+---
+title: "Crossed Comparisons Report 04: Thermodynamic Cycles, MD Persistence, and Inference-Time Template Sensitivity"
+subtitle: "ATLAS A6 SPR Cycles, SKEMPI-TCR Burial Controls, DynaTPH MD Calibration, and 22 Paired Templates ON vs. OFF Crystal Ablations"
+author: "Amir Asiaee"
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float:
+      collapsed: false
+    toc_depth: 3
+    number_sections: true
+    code_folding: show
+    self_contained: true
+    fig_width: 12
+    fig_height: 4.8
+    df_print: kable
+---
+
+```{r setup, include=FALSE}
+Sys.setenv(RETICULATE_PYTHON = "/usr/bin/python3")
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = FALSE,
+  fig.align = "center", dev = "png", dpi = 150
+)
+
+suppressPackageStartupMessages({
+  library(reticulate)
+  library(readr)
+  library(dplyr)
+  library(tidyr)
+  library(stringr)
+  library(ggplot2)
+  library(patchwork)
+  library(scales)
+  library(jsonlite)
+  library(kableExtra)
+})
+
+NAVY   <- "#1B4F72"
+ORANGE <- "#E67E22"
+LBLUE  <- "#85C1E9"
+TEAL   <- "#0F766E"
+GRAY   <- "#7F8C8D"
+
+theme_report <- function(base_size = 11.5) {
+  theme_minimal(base_size = base_size) +
+    theme(
+      plot.title       = element_text(face = "bold", size = base_size + 1),
+      axis.title       = element_text(size = base_size - 1),
+      axis.text        = element_text(size = base_size - 2, color = "grey20"),
+      panel.grid.minor = element_blank(),
+      panel.grid.major = element_line(color = "grey90", linewidth = 0.3),
+      legend.position  = "bottom",
+      legend.title     = element_text(size = base_size - 2),
+      legend.text      = element_text(size = base_size - 2),
+      plot.tag         = element_text(face = "bold", size = base_size + 1)
+    )
+}
+theme_set(theme_report())
+
+tagged <- function(p) {
+  p + plot_annotation(tag_levels = "A", tag_suffix = ".") &
+    theme(plot.tag = element_text(face = "bold", size = 13))
+}
+
+show_tbl <- function(x, caption = NULL, digits = 3, ...) {
+  kbl(x, caption = caption, digits = digits, booktabs = TRUE, ...) |>
+    kable_styling(bootstrap_options = c("striped", "hover", "condensed"),
+                  full_width = FALSE, position = "left")
+}
+
+resolve_first <- function(...) {
+  for (p in c(...)) {
+    if (nzchar(p) && dir.exists(p)) return(normalizePath(p, mustWork = FALSE))
+  }
+  normalizePath(c(...)[length(c(...))], mustWork = FALSE)
+}
+
+DATA_ROOT      <- resolve_first(Sys.getenv("DATA_CACHE"), Sys.getenv("DATA_DIR"), "../data", "../../data")
+PROCESSED_ROOT <- resolve_first(Sys.getenv("PROCESSED_DIR"), file.path(DATA_ROOT, "processed"), "../data/processed", "../../data/processed")
+RESULTS_ROOT   <- resolve_first(Sys.getenv("RESULTS_DIR"), "../results", "../../results")
+FIGURES_ROOT   <- resolve_first(Sys.getenv("FIGURES_DIR"), "../figures", "../../figures")
+```
+
+```{python py-init, include=FALSE}
+import os
+import numpy as np
+import pandas as pd
+from scipy.stats import spearmanr
+
+for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(var, "1")
+```
+
+# Executive Summary
+
+Zooming in to Tiers 3 and 4 (soluble thermodynamics, explicit-solvent dynamics, and atomic mutant coordinates) anchors short-range contacts in experimental biophysics and defines `AlphaFold 3`'s stochastic resolution floor. Across `13` single-study `ATLAS A6` `PMID 23736024` SPR 4-corner cycles (`29` folded corner complexes), epistatic coupling $\Delta\Delta\Delta G = C(\Delta G)$ correlates with `CDR3α pLDDT` ($\rho = -0.780$, BH `q = 0.041`) and `TCR CoM y` ($\rho = -0.725$), while coupling magnitude $|\Delta\Delta\Delta G|$ tracks unsigned `<3.8 Å CDR3α` contacts ($\rho(|C|, |\Delta\Delta\Delta G|) = +0.638$, `q = 0.275`); adding local geometry improves signed `LOOCV` Ridge `RMSE` from `0.842` (`B`) to `0.731` kcal/mol (`B U F`), edging out the `0.764` LOO-mean baseline by `4.3%`. In `SKEMPI-TCR` (`531` single-mutant observations across `458` unique PDB–mutation pairs), buried `COR` mutations exert `10.3`-fold larger $|\Delta\Delta G|$ (`0.944` vs `0.091` kcal/mol, obs.\ $P = 1.47 \times 10^{-22}$, PDB-cluster $P = 2.21 \times 10^{-6}$), and `39` cross-interface double mutants (`0.588` kcal/mol) double `19` within-side pairs (`0.272` kcal/mol, $P = 0.0127$). Across `DynaTPH` (`256` complexes, three `40–50 ns` replicates/complex, `38.4 µs` total), static crystal `CDR3β < 4.5 Å` pairs mirror MD contact sums ($\rho = +0.902$, `n = 197`), whereas uncrossed MD sums fail on equilibrium affinity ($\rho = -0.069$, `n = 198`)---consistent with **Proposition S1**, because the `198` affinity-bearing complexes span `195` unique edges across `173` TCRs, `132` pHLAs, and `111` components (cycle rank `1`, only one $2\times 2$ tetrad). Finally, across `22` release-date-audited `TCR3d` crystal pairs (`19` post-cutoff, `3` pre-cutoff; `15` single-residue and `7` multi-residue swaps), `9` template-OFF `WT` multi-seed comparisons turn over `58.3%` of contacts (`0.306 Å` pep, `0.738 Å` `CDR3β`) versus `14.6%` experimental crystal contact turnover (`0.303 Å` pep, `0.426 Å` `CDR3β`), while `Templates ON` pins pre-cutoff pairs (`0.098 Å`, `0.0%` turnover) and amplifies post-cutoff peptide-mutant `CDR3β` shifts (`1.669 → 1.092 Å`).
+
+# Navigation
+
+- **Previous Report:** [03_interface_geometry_on_crossed_loop_swaps.html](03_interface_geometry_on_crossed_loop_swaps.html)
+- **Master Index:** [00_index.html](00_index.html)
+
+# Purified SPR 4-Corner Cycles (`ATLAS A6`, `PMID 23736024`)
+
+### Rationale
+
+Yeast enrichment displays binary survival above an affinity floor. To test whether 4-corner `AF3` contrasts track quantitative biophysical epistasis ($\Delta\Delta\Delta G = \Delta G_{11} + \Delta G_{00} - \Delta G_{10} - \Delta G_{01}$ in kcal/mol), I inspect all `13` single-study `ATLAS A6` `PMID 23736024` cycles (`29` folded corners, `298.15 K` Biacore T100), rank univariate Spearman associations across `25` non-constant structural features, and compare Leave-One-Cycle-Out (`LOOCV`) Ridge models `B` vs `B U F` against the `LOO` training-mean benchmark.
+
+```{r atlas-cycles}
+s3 <- fromJSON(file.path(RESULTS_ROOT, "adjudication/stage3_adjudication_summary.json"))
+p2c <- s3$pillar2_arm_c_atlas_skempi_dynatph
+at <- p2c$atlas_4corner_af3
+
+at_loocv <- read_csv(file.path(RESULTS_ROOT, "adjudication/arm_c_atlas_4corner_loocv_preds.csv"), show_col_types = FALSE) |>
+  select(TCRname, PEP_mut, TCR_mut, dddG_kcal, c_plddt_cdr3a_mean, c_n_contacts_38_a, c_n_hydrophobic_cc_45, pred_base_signed, pred_full_signed)
+show_tbl(at_loocv, caption = "Table 4.1: All 13 single-study ATLAS A6 SPR 4-corner cycles and LOOCV Ridge predictions")
+
+at_uni <- bind_rows(lapply(names(at$univariate_correlations), function(k) {
+  d <- at$univariate_correlations[[k]]
+  tibble(feature = k, rho_signed = d$spearman_signed_dddg, p_signed = d$p_signed, rho_abs = d$spearman_abs_dddg, p_abs = d$p_abs)
+})) |> arrange(desc(abs(rho_signed)))
+show_tbl(head(at_uni, 14), caption = "Table 4.2: Top univariate AF3 contrasts vs. experimental A6 SPR dddG (n = 13)")
+
+y_obs <- at_loocv$dddG_kcal
+loo_mean_pred <- (sum(y_obs) - y_obs) / (length(y_obs) - 1)
+r_loo_mean <- cor(y_obs, loo_mean_pred)
+
+at_model <- tibble(
+  Model = c("LOO-mean null baseline", "Baseline B (global AF3 + seq)", "Full B U F (+ <4.5 A geometry)"),
+  LOOCV_signed_RMSE = c(at$loocv_signed_rmse_mean_only, at$loocv_signed_rmse_base, at$loocv_signed_rmse_full),
+  LOOCV_signed_r = c(r_loo_mean, at$loocv_signed_dddg_r_base, at$loocv_signed_dddg_r_full),
+  LOOCV_abs_RMSE = c(NA_real_, at$loocv_abs_rmse_base, at$loocv_abs_rmse_full)
+)
+show_tbl(at_model, caption = "Table 4.3: ATLAS A6 signed & magnitude LOOCV Ridge benchmarks (LOO-mean r = -1.000 algebraic artifact)")
+
+a6_bh <- read_csv(file.path(RESULTS_ROOT, "audit_r1/a6_25features_bh_qvalues.csv"), show_col_types = FALSE)
+show_tbl(head(a6_bh, 10), caption = "Table 4.3b: Top 10 of 25 A6 structural features with Benjamini-Hochberg q-values (min q_signed = 0.0413, min q_abs = 0.2749)")
+```
+
+**What do we see?**
+
+Across the `13` single-study `ATLAS A6` `PMID 23736024` cycles (`Tables 4.1–4.3`), stronger `CDR3α pLDDT` contrast ($\rho = -0.780, P = 0.0017$) and `TCR` center-of-mass `y` shift ($\rho = -0.725, P = 0.0050$) track more negative (synergistic) $\Delta\Delta\Delta G$—most visibly in `Y8A / B:L98A` (`dddG = -1.276`, `C(CDR3α pLDDT) = +1.384`, `C(< 3.8 Å) = +6`) and `Y8A / B:E30A` (`-1.883`, `+0.574`, `+3`)—while unsigned $|\Delta\Delta\Delta G|$ scales with short-range `< 3.8 Å CDR3α` contacts ($\rho(|C|, |\Delta\Delta\Delta G|) = +0.638, P = 0.0190$, BH $q = 0.275$). Incorporating interfacial geometry lowers `LOOCV` signed `RMSE` from `0.842` (`B`) to `0.731 kcal/mol` (`B U F`, Pearson $r = -0.045 \to +0.157$), outperforming the `0.764` `LOO`-mean null (`Table 4.3`).
+
+# `SKEMPI-TCR` Energetics & `DynaTPH` Explicit-Solvent MD Controls
+
+### Rationale
+
+Independent of `AF3` predictions, biophysical ground truth should concentrate free-energy changes at buried interface cores (`COR`, `SUP`) over solvent-exposed surfaces (`SUR`) and across cross-interface double mutants rather than within-side pairs, while static crystallographic `<4.5 Å` contacts should reflect explicit-solvent MD persistence. I verify these controls across `SKEMPI-TCR` (`677` valid $\Delta\Delta G$, `58` double-mutant cycles) and `DynaTPH` (`256` MD complexes, `36,949` contact records, `197` matched crystals, `198` complexes with $K_d$).
+
+```{python skempi-dynatph-verify}
+dy_df = pd.read_csv(f"{r.RESULTS_ROOT}/adjudication/dynatph_crystal_vs_md.csv")
+rho_b, p_b = spearmanr(dy_df["cryst_res_pairs_45_b"], dy_df["md_contact_sum"], nan_policy="omit")
+rho_tot, p_tot = spearmanr(dy_df["cryst_res_pairs_45"], dy_df["md_contact_sum"], nan_policy="omit")
+kd_sub = dy_df.dropna(subset=["log10_kd"])
+rho_kd, p_kd = spearmanr(kd_sub["md_contact_sum"], kd_sub["log10_kd"])
+dy_check = pd.DataFrame([
+    {"comparison": "Crystal CDR3b res pairs (<4.5 A) vs. MD contact sum", "n": len(dy_df), "spearman_rho": float(rho_b), "p_value": float(p_b)},
+    {"comparison": "Crystal total res pairs (<4.5 A) vs. MD contact sum", "n": len(dy_df), "spearman_rho": float(rho_tot), "p_value": float(p_tot)},
+    {"comparison": "Uncrossed MD contact sum vs. log10(Kd) on crystal subset", "n": len(kd_sub), "spearman_rho": float(rho_kd), "p_value": float(p_kd)},
+])
+```
+
+```{r show-skempi-dynatph}
+sk <- p2c$skempi_energetic_controls
+dy <- p2c$dynatph_summary
+dc <- p2c$dynatph_crystal_comparison
+
+bio_ctrl <- tibble(
+  Dataset_Control = c(
+    "SKEMPI-TCR Core (COR, n=232) vs. Surface (SUR, n=64)",
+    "SKEMPI-TCR Support (SUP, n=78) / Rim (n=116) / Int (n=41)",
+    "SKEMPI-TCR 2-mut cross-interface (n=39) vs. within-side (n=19)",
+    "DynaTPH CDR3b crystal vs. MD contact sum (n=197)",
+    "DynaTPH uncrossed MD contact sum vs. log10(Kd) (n=198)",
+    "DynaTPH contact frequency spectrum (36,949 rows)"
+  ),
+  Summary = c(
+    sprintf("Median |ddG|: COR = %.3f vs SUR = %.3f kcal/mol (%.1fx ratio)", sk$cor_median_abs_ddg, sk$sur_median_abs_ddg, sk$cor_median_abs_ddg / sk$sur_median_abs_ddg),
+    sprintf("Median |ddG|: SUP = %.3f, RIM = %.3f, INT = %.3f kcal/mol", sk$sup_median_abs_ddg, sk$rim_median_abs_ddg, sk$int_median_abs_ddg),
+    sprintf("Median |dddG|: Cross = %.3f vs Within = %.3f kcal/mol", sk$cross_2mut_median_abs_dddg, sk$within_2mut_median_abs_dddg),
+    sprintf("Spearman rho = %+.3f (total pairs rho = %+.3f)", dc$spearman_cryst_res45_b_vs_md_sum, dc$spearman_cryst_res45_vs_md_sum),
+    sprintf("Spearman rho = %.3f (all n=198); %.3f on matched n=179", dy$spearman_md_contact_sum_vs_log10kd, dc$spearman_md_sum_vs_log10kd),
+    sprintf("Persistent (>=0.5) = %.2f%%; transient (0.1–0.5) = %.2f%%", 100 * dy$high_persistence_frac_ge_05, 100 * dy$transient_frac_01_to_05)
+  ),
+  P_value = c(sk$cor_vs_sur_mannwhitney_p, NA_real_, sk$cross_vs_within_mannwhitney_p, dc$p_cryst_res45_b_vs_md_sum, dy$p_md_contact_sum_vs_log10kd, NA_real_)
+)
+show_tbl(bio_ctrl, caption = "Table 4.4: SKEMPI-TCR burial gradients & 2-mutant cross coupling alongside DynaTPH MD controls")
+show_tbl(py$dy_check, caption = "Table 4.5: Direct Python re-verification of DynaTPH crystal vs. MD and marginal Kd correlations")
+```
+
+**What do we see?**
+
+Tables `4.4` and `4.5` validate physical contact energetics directly from experimental structures and MD trajectories. On `SKEMPI-TCR`, buried interface core substitutions (`COR`, `n = 232`, `median |ddG| = 0.944 kcal/mol`) carry `10.3`-fold higher energetic penalties than surface (`SUR`, `n = 64`, `0.091 kcal/mol`, `P = 1.47e-22`), with `SUP` (`1.110`) exceeding `RIM` (`0.422`) and `INT` (`0.393`); across `58` double-mutant cycles, cross-interface pairs (`n = 39`, `median |dddG| = 0.588`) double within-side pairs (`n = 19`, `0.272`, `P = 0.0127`). Across `197` crystal structures matched to `DynaTPH`, static `< 4.5 Å` `CDR3β` residue-pair counts faithfully track MD contact sums ($\rho = +0.902, P = 5.49e-73$; total `< 4.5 Å` pairs $\rho = +0.440$; `5.25%` persistent `>= 0.5` and `2.37%` transient `0.1–0.5` across `36,949` rows), yet uncrossed MD sums fail to predict marginal $\log_{10}(K_d)$ across complexes (`n = 198`, $\rho = -0.069, P = 0.336$; `n = 179` crystal subset $\rho = -0.099, P = 0.186$).
+
+# `TCR3d 2.0` Paired `Templates ON/OFF` & Multi-Seed Noise Floors
+
+### Rationale
+
+Because `AlphaFold 3`'s crystallographic template search accesses pre-September 30, 2021 PDB release dates, evaluating mutation shifts without turning templates off probes inference-time template sensitivity—both pinning pre-cutoff crystal coordinates and altering post-cutoff loop positions. I audit all `22` construct-verified paired mutants (`3` pre-cutoff, `19` post-cutoff: `15` peptide + `4` TCR) alongside `9` independent-seed `WT` shams, `32` intra-seed diffusion sample pairs (`ON`/`OFF`), and the `269`-PDB `5`-sample (`1`-seed, `2,690` pairwise) benchmark, and visualize `ATLAS A6`, `DynaTPH`, and `Templates ON/OFF` in a 3-panel figure.
+
+```{r templates-and-plots, fig.width=12, fig.height=4.7}
+t3 <- s3$pillar3_templates_on_off
+sham <- t3$wt_sham_seed_dispersion
+disp <- t3$diffusion_sample_dispersion
+c269 <- t3$precomp_269pdb_5seed_consensus
+
+strata_tbl <- bind_rows(lapply(names(t3$strata), function(k) {
+  v <- t3$strata[[k]]
+  tibble(
+    stratum = k, n_pairs = v$n_pairs,
+    exp_pep = v$exp_pep_shift_med, on_pep = v$on_pep_shift_med, off_pep = v$off_pep_shift_med,
+    on_cdr3b = v$on_cdr3b_shift_med, off_cdr3b = v$off_cdr3b_shift_med,
+    on_jacc = v$on_jaccard_med, off_jacc = v$off_jaccard_med,
+    on_cos = v$on_pep_cos_med, off_cos = v$off_pep_cos_med
+  )
+}))
+show_tbl(strata_tbl, caption = "Table 4.6: Paired Templates ON vs OFF crystal ablation medians across release strata (n = 22)")
+
+noise_tbl <- tibble(
+  Noise_Floor = c(
+    "WT multi-seed sham dispersion (3 PDBs x 3 seeds)",
+    "Intra-seed diffusion dispersion (Templates OFF)",
+    "Intra-seed diffusion dispersion (Templates ON)",
+    "Precomputed 269-PDB 5-sample (1-seed) consensus (2,690 pairs)"
+  ),
+  N_pairs = c(sham$n_pairs, disp$off$n, disp$on$n, c269$n_pairwise_rows),
+  Pep_CA_RMSD_A = c(sham$pep_ca_shift_median, disp$off$pep_ca_shift_median, disp$on$pep_ca_shift_median, c269$median_pep_rmsd),
+  CDR3b_RMSD_A = c(sham$cdr3b_shift_median, disp$off$cdr3b_shift_median, disp$on$cdr3b_shift_median, c269$median_cdr3b_rmsd),
+  Jaccard_turnover = c(sham$jaccard_shift_median, disp$off$jaccard_shift_median, disp$on$jaccard_shift_median, NA_real_)
+)
+show_tbl(noise_tbl, caption = "Table 4.7: Stochastic AF3 multi-seed and intra-seed diffusion dispersion benchmarks")
+
+p3_rows <- read_csv(file.path(RESULTS_ROOT, "adjudication/pillar3_paired_on_off.csv"), show_col_types = FALSE) |>
+  mutate(pair = paste0(pdb_wt, " → ", pdb_mut)) |>
+  filter(pdb_wt %in% c("1AO7", "8YIV", "8RLT", "9PBG")) |>
+  select(pair, pair_class, both_post, exp_pep_ca_shift, on_pep_ca_shift, off_pep_ca_shift, exp_cdr3b_shift, on_cdr3b_shift, off_cdr3b_shift, on_jaccard_shift, off_jaccard_shift)
+show_tbl(p3_rows, caption = "Table 4.8: Canonical template pinning (1AO7→1QRN) and CDR3b exaggeration exemplars")
+
+tcr3d_prov <- read_csv(file.path(RESULTS_ROOT, "audit_r1/tcr3d_22pair_release_provenance.csv"), show_col_types = FALSE)
+show_tbl(tcr3d_prov |> select(pair_class, pdb_wt, pdb_mut, wt_release_date, mut_release_date, both_post_release_2021_09_30, n_res_diff),
+         caption = "Table 4.9: TCR3d 22-pair PDB release-date and edit-distance provenance relative to AF3 2021-09-30 cutoff (19 post, 3 pre; 15 single-residue, 7 multi-residue swaps [4 peptide, 3 TCR CDR3])")
+
+pA <- ggplot(at_loocv, aes(x = c_plddt_cdr3a_mean, y = dddG_kcal)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = GRAY) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = GRAY) +
+  geom_smooth(method = "lm", se = FALSE, color = ORANGE, linewidth = 0.8) +
+  geom_point(size = 2.6, color = NAVY) +
+  labs(title = "ATLAS A6: CDR3a pLDDT vs dddG (n = 13)", x = "C(CDR3a pLDDT)", y = "SPR dddG (kcal/mol)")
+
+dy_csv <- read_csv(file.path(RESULTS_ROOT, "adjudication/dynatph_crystal_vs_md.csv"), show_col_types = FALSE)
+pB <- ggplot(dy_csv, aes(x = cryst_res_pairs_45_b, y = md_contact_sum, color = log10_kd)) +
+  geom_point(size = 2.0, alpha = 0.85) +
+  scale_color_gradient(low = ORANGE, high = NAVY, na.value = GRAY) +
+  labs(title = "DynaTPH crystal CDR3b vs MD (n = 197)", x = "Crystal CDR3b pairs < 4.5 A", y = "MD persistent sum", color = "log10(Kd)")
+
+on_off_long <- read_csv(file.path(RESULTS_ROOT, "adjudication/pillar3_paired_on_off.csv"), show_col_types = FALSE) |>
+  mutate(stratum = case_when(!any_post ~ "Pre-cutoff", pair_class == "peptide_mutant" & both_post ~ "Post pep.", TRUE ~ "Post TCR")) |>
+  pivot_longer(c(exp_cdr3b_shift, off_cdr3b_shift, on_cdr3b_shift), names_to = "arm", values_to = "cdr3b_shift") |>
+  mutate(arm = recode(arm, exp_cdr3b_shift = "Crystal", off_cdr3b_shift = "Templates OFF", on_cdr3b_shift = "Templates ON"),
+         arm = factor(arm, levels = c("Crystal", "Templates OFF", "Templates ON")))
+pC <- ggplot(on_off_long, aes(x = stratum, y = cdr3b_shift, fill = arm)) +
+  geom_hline(yintercept = sham$cdr3b_shift_median, linetype = "dotted", color = TEAL, linewidth = 0.9) +
+  geom_boxplot(outlier.size = 1.1, alpha = 0.82) +
+  scale_fill_manual(values = c("Crystal" = GRAY, "Templates OFF" = ORANGE, "Templates ON" = NAVY)) +
+  labs(title = "CDR3b shift vs WT sham floor (dotted)", x = "Release stratum", y = "CDR3b CA shift (A)", fill = NULL)
+
+tagged(pA | pB | pC)
+```
+
+**What do we see?**
+
+Tables `4.6`–`4.8` and Panels A–C expose why uncalibrated template lookup distorts mutant Δ-coordinates against an already substantial stochastic floor. Independent-seed `WT` shams (`9` pairs across `3` PDBs) turn over `58.3%` of `< 4.5 Å` contacts with `0.306 Å` peptide and `0.738 Å CDR3β` shifts (`Table 4.7`, dotted teal line in `Panel C`), matching the `269`-PDB `5`-sample (`1`-seed) dispersion (`0.563 Å` pep, `0.649 Å CDR3β`) and exceeding actual experimental peptide mutant shifts (`0.303 Å`). Against this floor (`Table 4.6`), `Templates ON` pins pre-cutoff pairs (`n = 3`: peptide shift `0.098 Å`, `0.0%` Jaccard turnover; e.g., `1AO7 → 1QRN` `0.098 Å`), inflates post-cutoff peptide-mutant `CDR3β` excursions (`n = 15`: `1.669 Å` ON vs. `1.092 Å` OFF, Jaccard `52.6% → 30.0%`, exemplified by `8YIV → 8YJ2` collapsing from `10.719 Å` ON to `1.092 Å` OFF and `8RLT → 8RLU` `1.706 → 0.638 Å`), and misaligns post-cutoff TCR mutants (`n = 4`: peptide cosine `-0.018` ON / `+0.004` OFF).
+
+**Decision point:**
+
+All four empirical pillars agree quantitatively across repertoire graphs, isogenic `B27` loop swaps, SPR cycles, explicit-solvent MD trajectories, and paired crystallographic template ablations. Summarize core recommendations below.
+
+# Conclusions
+
+Across `17,420` `IMMREP23` models (`3,484` unique edges) and `203,013` `Woods–Altin` repertoire evaluations (`1,433` `CRESTA` + `1,620` `SuppTable3` + `199,960` `IEDB`), `1,625,794` isogenic yeast rows (`48` folded `B27` tetrads), `13` soluble `A6` SPR cycles, `256` MD complexes, and `22` paired crystallographic `Templates ON/OFF` ablations, crossed $2\times 2$ design cleanly separates what `AlphaFold 3` resolves from what marginal biases and inference-time template sensitivity fabricate: tested cycle rank $> 0$ is mandatory to cancel `V+HLA` and receptor main effects (`IMMREP23 OOF AUROC = 0.903`), `< 4.5 Å CDR3β` interfacial packing (`AUROC = 0.998`, `+0.661` bits) replaces broken global `ipTM` (`0.490`) under fixed-HLA swaps, short-range `< 3.8`–`< 4.5 Å` contacts align with SPR epistasis (`A6`) and MD persistence ($\rho = +0.902$) despite uncrossed $K_d$ failure ($\rho = -0.069$), and crystallographic ablations require `Templates OFF` calibrated against `WT` multi-seed noise (`58.3%` Jaccard turnover).

@@ -1,0 +1,409 @@
+---
+title: "Crossed Comparisons Report 01: Raw Data Audits, Scale Contrasts, and Bipartite Graph QC"
+subtitle: "Ingestion Checks, CDR3b Identity Collisions, Two Real 2x2 Tetrads for Scale, and Cycle-Rank Topology Across 6 Subgraphs"
+author: "Amir Asiaee"
+date: "`r format(Sys.Date(), '%B %d, %Y')`"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float:
+      collapsed: false
+    toc_depth: 3
+    number_sections: true
+    code_folding: show
+    self_contained: true
+    fig_width: 10.5
+    fig_height: 5.2
+    df_print: kable
+---
+
+```{r setup, include=FALSE}
+Sys.setenv(RETICULATE_PYTHON = "/usr/bin/python3")
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = FALSE,
+  fig.align = "center", dev = "png", dpi = 150
+)
+
+suppressPackageStartupMessages({
+  library(reticulate)
+  library(readr)
+  library(dplyr)
+  library(tidyr)
+  library(stringr)
+  library(ggplot2)
+  library(patchwork)
+  library(scales)
+  library(jsonlite)
+  library(kableExtra)
+})
+
+NAVY   <- "#1B4F72"
+ORANGE <- "#E67E22"
+LBLUE  <- "#85C1E9"
+TEAL   <- "#0F766E"
+GRAY   <- "#7F8C8D"
+
+theme_report <- function(base_size = 11.5) {
+  theme_minimal(base_size = base_size) +
+    theme(
+      plot.title       = element_text(face = "bold", size = base_size + 1),
+      axis.title       = element_text(size = base_size - 1),
+      axis.text        = element_text(size = base_size - 2, color = "grey20"),
+      panel.grid.minor = element_blank(),
+      panel.grid.major = element_line(color = "grey90", linewidth = 0.3),
+      legend.position  = "bottom",
+      legend.title     = element_text(size = base_size - 2),
+      legend.text      = element_text(size = base_size - 2),
+      plot.tag         = element_text(face = "bold", size = base_size + 1)
+    )
+}
+theme_set(theme_report())
+
+tagged <- function(p) {
+  p + plot_annotation(tag_levels = "A", tag_suffix = ".") &
+    theme(plot.tag = element_text(face = "bold", size = 13))
+}
+
+show_tbl <- function(x, caption = NULL, digits = 3, ...) {
+  kbl(x, caption = caption, digits = digits, booktabs = TRUE, ...) |>
+    kable_styling(bootstrap_options = c("striped", "hover", "condensed"),
+                  full_width = FALSE, position = "left")
+}
+
+resolve_first <- function(...) {
+  for (p in c(...)) {
+    if (nzchar(p) && dir.exists(p)) return(normalizePath(p, mustWork = FALSE))
+  }
+  normalizePath(c(...)[length(c(...))], mustWork = FALSE)
+}
+
+DATA_ROOT      <- resolve_first(Sys.getenv("DATA_CACHE"), Sys.getenv("DATA_DIR"), "../data", "../../data")
+PROCESSED_ROOT <- resolve_first(Sys.getenv("PROCESSED_DIR"), file.path(DATA_ROOT, "processed"), "../data/processed", "../../data/processed")
+RESULTS_ROOT   <- resolve_first(Sys.getenv("RESULTS_DIR"), "../results", "../../results")
+FIGURES_ROOT   <- resolve_first(Sys.getenv("FIGURES_DIR"), "../figures", "../../figures")
+PRECOMP_ROOT   <- resolve_first(file.path(DATA_ROOT, "precomputed_af3"), "../data/precomputed_af3", "../../data/precomputed_af3")
+
+find_rel <- function(cands) {
+  wang_dir <- Sys.getenv("WANG_DATA_DIR")
+  bases <- c(DATA_ROOT, PROCESSED_ROOT, RESULTS_ROOT, FIGURES_ROOT, PRECOMP_ROOT)
+  if (nzchar(wang_dir) && dir.exists(wang_dir)) bases <- c(bases, wang_dir)
+  for (rel in cands) {
+    for (base in bases) {
+      for (rpath in unique(c(rel, sub("^wang2026/", "", rel)))) {
+        p <- file.path(base, rpath)
+        if (file.exists(p)) return(p)
+      }
+    }
+  }
+  stop(paste("Missing required input:", paste(cands, collapse = " | ")))
+}
+```
+
+```{python py-init, include=FALSE}
+import os
+from pathlib import Path
+import numpy as np
+import pandas as pd
+
+for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(var, "1")
+
+def _first_dir(*cands):
+    for c in cands:
+        if c and Path(c).exists():
+            return Path(c).resolve()
+    return Path(cands[-1]).resolve()
+
+DATA_DIR      = _first_dir(os.environ.get("DATA_CACHE"), os.environ.get("DATA_DIR"), "../data", "../../data")
+PROCESSED_DIR = _first_dir(os.environ.get("PROCESSED_DIR"), str(DATA_DIR / "processed"), "../data/processed", "../../data/processed")
+RESULTS_DIR   = _first_dir(os.environ.get("RESULTS_DIR"), "../results", "../../results")
+PRECOMP_DIR   = _first_dir(str(DATA_DIR / "precomputed_af3"), "../data/precomputed_af3", "../../data/precomputed_af3")
+```
+
+# Executive Summary
+
+Auditing raw inputs across all four resolution tiers flags four data-hygiene hazards that would corrupt naive scoring pipelines: (`1`) `IMMREP23` exports `17,420` model rows (`1` seed, `5` diffusion samples/pair) spanning `3,484` unique `(TCR, peptide, HLA)` edges (`598` cognate), while `Woods SuppTable3` collapses from `1,630` raw rows to `1,620` unique edges; (`2`) `9` of `21` TCR clonotypes in `Wang–Garcia tcr_cdr3b.csv` share identical `CDR3_b` sequences across different `TRAV`/`CDR3α` backgrounds, requiring explicit `tcr_id` (`19.2..19.2C5`) keying across `1,625,794` round-4 yeast rows; (`3`) `ATLAS` contains `3` sequence-typo rows for `A6 Y8F` (`LLFGFPVYV`), `SKEMPI 2.0` drops from `7,085` rows to `751` TCR entries (`679` parsed $K_d$ rows, `677` finite $\Delta\Delta G$), and `16/199` docked crystal entries fail empty-interface checks (`183` docked); and (`4`) contrasting two real $2\times 2$ tetrads directly illustrates when global `ipTM` works (`IMMREP23 HLA-A*02:01` `C(pDockQ2) = +1.341`) versus when it inverts (`Wang B27` `19.2C2` vs `19.2C5`: `C(ipTM) = -0.280` vs. `C(CDR3β < 4.5 Å) = +61`).
+
+# Navigation
+
+- **Back to Hub:** [00_index.html](00_index.html)
+- **Next Report:** [02_bipartite_identifiability_and_repertoire_projection.html](02_bipartite_identifiability_and_repertoire_projection.html)
+
+# Raw Input Inspection Across All Four Regimes
+
+## Repertoire Confidence & Triad Tables (`IMMREP23` & `Woods–Altin`)
+
+### Rationale
+
+Before fitting any bipartite variance decomposition, I inspect exact row counts, replicate model multiplicity, missingness, and unique receptor–ligand edges across `IMMREP23` (`immrep_confidence.csv`) and the three `Woods–Altin` `AF3` triad tables (`CRESTA`, `SuppTable3`, `SuppTable2`).
+
+```{python raw-repertoire}
+import openpyxl
+
+imm_path = r.find_rel([
+    "af3tcrpmhc/immrep_confidence.csv",
+    "af3tcrpmhc/data_paper/immrep_confidence.csv",
+    "tcrvdb/af3tcrpmhc_code/data_paper/immrep_confidence.csv",
+])
+imm = pd.read_csv(imm_path)
+
+w_dir = None
+for sub in ["woods2026/tcr-af3-triad-v1.0/data", "woods2026/data", "woods2026"]:
+    cand = DATA_DIR / sub
+    if (cand / "cresta_triad.conf_af3.csv").exists():
+        w_dir = cand
+        break
+cr = pd.read_csv(w_dir / "cresta_triad.conf_af3.csv")
+s3 = pd.read_excel(w_dir / "supplementaryTable3.xlsx")
+wb2 = openpyxl.load_workbook(w_dir / "supplementaryTable2.xlsx", read_only=True)
+ws2 = wb2.active
+it2 = ws2.iter_rows(values_only=True)
+hdr2 = next(it2)
+ci2 = {h: k for k, h in enumerate(hdr2)}
+s2_rows = 0
+s2_cognate = 0
+s2_na = 0
+s2_unique = set()
+for row in it2:
+    s2_rows += 1
+    if row[ci2["mean_p_tcr_interface_pae"]] is None:
+        s2_na += 1
+    if row[ci2["cognate"]] is True or str(row[ci2["cognate"]]).upper() == "TRUE" or row[ci2["cognate"]] == 1:
+        s2_cognate += 1
+    s2_unique.add((
+        str(row[ci2["tcr_1_seq"]]), str(row[ci2["tcr_2_seq"]]),
+        str(row[ci2["mhc_1_name"]]), str(row[ci2["mhc_2_name"]]), str(row[ci2["peptide"]]),
+    ))
+wb2.close()
+
+rep_audit = pd.DataFrame([
+    {
+        "dataset": "IMMREP23 raw confidence",
+        "rows": len(imm),
+        "cols": imm.shape[1],
+        "unique_pairs": int(imm.groupby(["TCRA", "TCRB", "Epitope", "MHC_allele"]).ngroups),
+        "cognate_rows": int((imm["Label"] == 1).sum()),
+        "na_score_rows": int(imm[["avgipae", "avgpdockq2", "iptm_tcrpmhc"]].isna().any(axis=1).sum()),
+    },
+    {
+        "dataset": "Woods CRESTA",
+        "rows": len(cr),
+        "cols": cr.shape[1],
+        "unique_pairs": int(cr.groupby(["tcr_1_seq", "tcr_2_seq", "mhc_1_name", "mhc_2_name", "peptide"]).ngroups),
+        "cognate_rows": int(cr["cognate"].astype(bool).sum()),
+        "na_score_rows": int(cr["mean_p_tcr_interface_pae"].isna().sum()),
+    },
+    {
+        "dataset": "Woods SuppTable3 (MHC-matched)",
+        "rows": len(s3),
+        "cols": s3.shape[1],
+        "unique_pairs": int(s3.groupby(["tcr_1_seq", "tcr_2_seq", "mhc_1_name", "mhc_2_name", "peptide"]).ngroups),
+        "cognate_rows": int(s3["cognate"].astype(bool).sum()),
+        "na_score_rows": int(s3["mean_p_tcr_interface_pae"].isna().sum()),
+    },
+    {
+        "dataset": "Woods SuppTable2 (IEDB stream)",
+        "rows": s2_rows,
+        "cols": len(hdr2),
+        "unique_pairs": len(s2_unique),
+        "cognate_rows": s2_cognate,
+        "na_score_rows": s2_na,
+    },
+])
+imm_head = imm[["MHC_allele", "Epitope", "Label", "iptm_tcrpmhc", "avgpdockq2", "avgipae", "plddt_cdr3b"]].head(6)
+```
+
+```{r show-raw-rep}
+show_tbl(py$rep_audit, caption = "Table 1.1: Raw repertoire table shapes, deduplicated edges, and missingness")
+show_tbl(py$imm_head, caption = "Table 1.2: First 6 raw replicate rows of IMMREP23 confidence scores")
+```
+
+**What do we see?**
+
+Tables `1.1` and `1.2` confirm complete, zero-missingness score coverage across every repertoire table. `IMMREP23` aggregates from `17,420` rows across `42` columns (`5` replicate AF3 models per edge, `0` missing `PAE`/`pDockQ2`/`ipTM`) into `3,484` unique edges (`2,990` cognate rows = `598` unique cognate pairs). `Woods CRESTA` holds `1,433` unique edges (`205` cognate), `SuppTable3` deduplicates from `1,630` rows to `1,620` unique MHC-matched pairs (`221` cognate), and `SuppTable2` records `199,960` edges (`9,307` cognate).
+
+## Isogenic `HLA-B*27:05` Swaps (`Wang–Garcia 2026` & `Yang 2022`) and Precomputed `AF3` Quality
+
+### Rationale
+
+Joining yeast-display enrichment files on `CDR3_b` sequences creates silent collisions if distinct `TRAV`/`CDR3α` clonotypes share identical `CDR3β` loops. I audit all `6` variant files (`19.2..19.2C5`), check `CDR3_b` collisions in `tcr_cdr3b.csv`, inspect `ATLAS`/`SKEMPI`/`DynaTPH`/`TCR3d 2.0` raw anomalies, and verify precomputed `AF3` feature tables for empty interfaces (`empty_interface`).
+
+```{python raw-isogenic-biophys}
+iso_tcrs = ["19.2", "19.2C1", "19.2C2", "19.2C3", "19.2C4", "19.2C5"]
+tcr_cdr = pd.read_csv(r.find_rel(["wang2026/tcr_cdr3b.csv", "wang2026/prp_code/PRP-TCR-Specificity-main/data/tcr_cdr3b.csv"]))
+act = pd.read_csv(r.find_rel(["wang2026/activation_binary.csv", "wang2026/prp_code/PRP-TCR-Specificity-main/data/activation_binary.csv"]))
+
+var_rows = []
+for v in iso_tcrs:
+    p = r.find_rel([f"wang2026/{v}_neg=rnd234c0_pos=rnd4c5.csv", f"wang2026/asdata/ASdata-all/{v}_neg=rnd234c0_pos=rnd4c5.csv"])
+    dfv = pd.read_csv(p)
+    var_rows.append({
+        "variant": v,
+        "raw_rows": len(dfv),
+        "unique_epitopes": int(dfv["Epitope"].nunique()),
+        "positive_score1": int((dfv["Score"] == 1).sum()),
+        "shared_cdr3b_rows_all21": int(tcr_cdr["CDR3_b"].duplicated(keep=False).sum()),
+    })
+wang_raw_tbl = pd.DataFrame(var_rows)
+
+at_raw = pd.read_csv(DATA_DIR / "atlas/Mutants.tsv", sep="\t")
+typo_rows = at_raw[(at_raw["TCRname"] == "A6") & (at_raw["PEP_mut"].astype(str) == "Y8F")]
+sk_raw = pd.read_csv(r.find_rel(["skempi2/skempi_v2.csv", "skempi_v2.csv"]), sep=";")
+sk_tcr = sk_raw[sk_raw["Hold_out_type"].astype(str).str.contains("TCR", na=False)]
+dyn_dir = Path(r.find_rel(["dynatph/repo/descriptor.csv", "dynatph/descriptor.csv"])).parent
+dyn_desc = pd.read_csv(dyn_dir / "descriptor.csv")
+dyn_cf = pd.read_csv(dyn_dir / "CDR3_pep_contact_freq.csv")
+t3_raw = pd.read_csv(DATA_DIR / "tcr3d/tcr_complexes_data.tsv", sep="\t")
+
+bio_raw_audit = pd.DataFrame([
+    {"source": "ATLAS Mutants.tsv", "rows": len(at_raw), "cols": at_raw.shape[1],
+     "trap_or_filter": f"Valid dG={int(pd.to_numeric(at_raw['DeltaG_kcal_per_mol'], errors='coerce').notna().sum())}; typo Y8F rows={len(typo_rows)}"},
+    {"source": "SKEMPI 2.0 (skempi_v2.csv)", "rows": len(sk_raw), "cols": sk_raw.shape[1],
+     "trap_or_filter": f"TCR subset={len(sk_tcr)}; parsed Kd pairs={int(pd.to_numeric(sk_tcr['Affinity_mut_parsed'], errors='coerce').notna().sum())}"},
+    {"source": "DynaTPH descriptor & contact freq", "rows": len(dyn_cf), "cols": dyn_cf.shape[1],
+     "trap_or_filter": f"{len(dyn_desc)} MD complexes; 'avg+/-sd' contact strings"},
+    {"source": "TCR3d 2.0 tcr_complexes_data.tsv", "rows": len(t3_raw), "cols": t3_raw.shape[1],
+     "trap_or_filter": f"CLASSI={int((t3_raw['TCR_complex']=='CLASSI').sum())}; CLASSI post-2021-09-30={int(((t3_raw['TCR_complex']=='CLASSI') & (pd.to_datetime(t3_raw['Release_date'], errors='coerce') > pd.Timestamp('2021-09-30'))).sum())} (all post=160)"},
+])
+
+pre_files = [
+    "arm_b1_wang_corner_features.csv",
+    "arm_c_atlas_corner_features.csv",
+    "pillar3_paired_on_off.csv",
+    "pillar3_wt_sham_seeds.csv",
+    "pillar3_diffusion_sample_dispersion.csv",
+    "tcr3d_precomp_af3_on_comparisons.csv",
+]
+pre_rows = []
+for fn in pre_files:
+    cand_p = PRECOMP_DIR / fn
+    if not cand_p.exists():
+        cand_p = RESULTS_DIR / "adjudication" / fn
+    dfp = pd.read_csv(cand_p)
+    pre_rows.append({
+        "table": fn,
+        "rows": len(dfp),
+        "cols": dfp.shape[1],
+        "na_cells": int(dfp.isna().sum().sum()),
+        "docked_rows": int((dfp["empty_interface"] == 0).sum()) if "empty_interface" in dfp.columns else (
+            int((dfp["exp_empty_interface"] == 0).sum()) if "exp_empty_interface" in dfp.columns else len(dfp)
+        ),
+    })
+precomp_tbl = pd.DataFrame(pre_rows)
+```
+
+```{r show-raw-iso-bio}
+show_tbl(py$wang_raw_tbl, caption = "Table 1.3: Wang–Garcia 19.2 isogenic yeast-display raw files and CDR3b collision count")
+show_tbl(py$bio_raw_audit, caption = "Table 1.4: ATLAS, SKEMPI 2.0, DynaTPH, and TCR3d 2.0 raw audit")
+show_tbl(py$precomp_tbl, caption = "Table 1.5: Precomputed AF3 structural summaries and empty-interface exclusions")
+```
+
+**What do we see?**
+
+In `Wang–Garcia` (`Table 1.3`), the `6` variant round-4 FACS libraries supply `145,594` (`19.2C3`) to `498,428` (`19.2`) peptides each (`1,625,794` rows combined; `316`–`1,280` `Score == 1` binders per variant), and `tcr_cdr3b.csv` exhibits `9` shared `CDR3_b` collisions across `21` TCRs—forcing explicit `tcr_id` joins. Across biophysical archives (`Table 1.4`), `ATLAS` (`1,174` rows, `958` valid $\Delta G$) contains `3` typo rows on `A6 Y8F`, `SKEMPI 2.0` filters `7,085` rows down to `751` TCR records (`679` parsed $K_d$ pairs, `677` finite temperature-scaled $\Delta\Delta G$), `DynaTPH` holds `36,949` `avg±sd` contact records over `256` MD complexes, and `TCR3d 2.0` indexes `317` Class I crystals (`133` post-`2021-09-30`). Precomputed `AF3` tables (`Table 1.5`) carry zero missingness in all primary tables (`53` `Wang` corners with `51` non-empty interfaces; `29` `ATLAS` corners; `22` paired `ON/OFF`; `9` `WT` sham pairs), while filtering `16` empty experimental contact interfaces from `199` precomputed comparisons leaves `183` docked crystals.
+
+# Two Real $2\times 2$ Tetrads Contrasted for Scale
+
+### Rationale
+
+Abstract metrics become concrete when inspecting individual four-corner swaps side by side. I select (`1`) a strongly separated `HLA-A*02:01` repertoire tetrad from `IMMREP23` (`GILGFVFTL` vs `NLVPMVATV`) where global confidence (`pDockQ2`, `ipTM`) works cleanly, and (`2`) an isogenic `HLA-B*27:05` `Wang–Garcia` tetrad (`19.2C2` vs `19.2C5` × `GRVMLLNPK`, `HRAVIRWPS`) where global `ipTM` inverts while `<4.5 Å CDR3β` heavy-atom contacts solve the pairing swap.
+
+```{r two-real-tetrads}
+im_p <- read_csv(file.path(PROCESSED_ROOT, "curated/immrep23_pair_summary.csv"), show_col_types = FALSE)
+im_t <- read_csv(file.path(RESULTS_ROOT, "repertoire/immrep23_same_hla_tetrads.csv"), show_col_types = FALSE)
+t_ex <- im_t |> arrange(desc(c_pdockq2)) |> slice(1)
+
+im_4 <- im_p |>
+  filter(tcr_id_seq %in% c(t_ex$r1, t_ex$r2), pmhc_id %in% c(t_ex$p1, t_ex$p2)) |>
+  mutate(TCR = if_else(tcr_id_seq == t_ex$r1, "r1 (A*02:01 GILGF)", "r2 (A*02:01 NLVP)")) |>
+  select(TCR, pmhc_id, Label, pdockq2_mean, iptm_mean, ipae_mean, plddt_cdr3b) |>
+  arrange(TCR, pmhc_id)
+show_tbl(im_4, caption = sprintf("Table 1.6: Real IMMREP23 repertoire 2x2 tetrad (C(pDockQ2) = %+.3f, C(ipTM) = %+.3f)", t_ex$c_pdockq2, t_ex$c_iptm_tcrpmhc))
+
+wb_t <- read_csv(file.path(RESULTS_ROOT, "adjudication/arm_b1_wang_tetrads.csv"), show_col_types = FALSE)
+wb_f <- read_csv(file.path(RESULTS_ROOT, "adjudication/arm_b1_wang_corner_features.csv"), show_col_types = FALSE)
+w_ex <- wb_t |> filter(Z == 1) |> arrange(c_af3_iptm) |> slice(1)
+
+w_4 <- wb_f |>
+  filter(pep_seq %in% c(w_ex$p1, w_ex$p2)) |>
+  mutate(variant = case_when(
+    grepl(paste0("^w_", tolower(gsub("\\.", "_", w_ex$r1)), "_"), job_name) ~ w_ex$r1,
+    grepl(paste0("^w_", tolower(gsub("\\.", "_", w_ex$r2)), "_"), job_name) ~ w_ex$r2,
+    TRUE ~ NA_character_
+  )) |>
+  filter(!is.na(variant)) |>
+  select(variant, pep_seq, af3_iptm, af3_pae_tcr_pep, n_contacts_45_a, n_contacts_45_b, n_contacts_45_tot, p4_p8_contacted_frac) |>
+  arrange(variant, pep_seq)
+show_tbl(w_4, caption = sprintf("Table 1.7: Real isogenic Wang–Garcia B27 tetrad (C(ipTM) = %+.3f vs. C(CDR3b under 4.5 A) = %+d)", w_ex$c_af3_iptm, as.integer(w_ex$c_n_contacts_45_b)))
+```
+
+**What do we see?**
+
+Inspecting two real $2\times 2$ tetrads directly exposes why repertoire benchmarks and fixed-HLA loop swaps separate. In `IMMREP23` (`Table 1.6`, `HLA-A*02:01`), `r1` favors `GILGFVFTL` (`pDockQ2 = 0.750`, `ipTM = 0.764`, `CDR3β pLDDT = 89.991`) over `NLVPMVATV` (`0.102`, `0.613`), whereas `r2` prefers `NLVPMVATV` (`pDockQ2 = 0.804`, `ipTM = 0.796`, `pLDDT = 90.182`) over `GILGFVFTL` (`0.110`, `0.554`), giving positive crossed contrasts across every global confidence metric (`C(pDockQ2) = +1.341`, `C(ipTM) = +0.393`). By contrast, on fixed `HLA-B*27:05` (`Table 1.7`), `19.2C2` binds `GRVMLLNPK` (`ipTM = 0.76`, `CDR3β < 4.5 Å = 57`), `19.2C2` + decoy `HRAVIRWPS` ties on `ipTM = 0.76` and `57` contacts, non-binding `(19.2C5, GRVMLLNPK)` draws the **highest** `ipTM = 0.91` (`31` contacts), and binding `(19.2C5, HRAVIRWPS)` drops to `ipTM = 0.63` despite jumping to `92` `< 4.5 Å CDR3β` contacts—so global `C(ipTM) = -0.280` points backward while local `C(CDR3β < 4.5 Å) = +61` cleanly solves the swap.
+
+# Bipartite Graph Topology & Curated Stage 0 QC
+
+### Rationale
+
+I inspect exact bipartite edge ($m$), vertex ($v$), connected-component ($c$), and cycle-rank ($c_{\mathrm{rank}}(G) = m - v + c$) counts across cognate-only versus tested repertoire graphs alongside the `29` deduplicated within-study `ATLAS` 4-corner cycles, and visualize the topological contrast alongside `IMMREP23` allele counts.
+
+```{r graph-qc-plots, fig.width=11.5, fig.height=4.5}
+s0 <- fromJSON(file.path(PROCESSED_ROOT, "curated/stage0_summary.json"))
+
+rg_df <- bind_rows(lapply(names(s0$repertoire_graphs), function(k) {
+  v <- s0$repertoire_graphs[[k]]
+  if (is.list(v) && !is.null(v$m)) {
+    tibble(
+      subgraph = k,
+      edges_m = v$m,
+      receptors = v$n_receptors,
+      ligands = v$n_ligands,
+      vertices_v = v$v,
+      components_c = v$c,
+      cycle_rank = v$cycle_rank
+    )
+  }
+}))
+show_tbl(rg_df, caption = "Table 1.8: Exact bipartite graph cycle-rank topology across repertoire strata")
+
+atlas_cyc <- read_csv(file.path(PROCESSED_ROOT, "curated/atlas_deduplicated_4corner_cycles.csv"), show_col_types = FALSE) |>
+  group_by(TCRname, MHCname, PMID, wt_source) |>
+  summarise(n_cycles = n(), ge_05kcal = sum(abs_dddG_kcal >= 0.5), ge_10kcal = sum(abs_dddG_kcal >= 1.0), .groups = "drop")
+show_tbl(atlas_cyc, caption = "Table 1.9: Deduplicated within-study ATLAS 4-corner SPR cycles")
+
+rg_plot <- rg_df |>
+  filter(!grepl("woods_supp2", subgraph)) |>
+  mutate(
+    cohort = if_else(grepl("immrep23", subgraph), "IMMREP23", if_else(grepl("cresta", subgraph), "Woods CRESTA", "Woods SuppTable3")),
+    graph_type = if_else(grepl("cognate", subgraph), "Cognate only", "All tested edges")
+  )
+
+pA <- ggplot(rg_plot, aes(x = cohort, y = cycle_rank + 1, fill = graph_type)) +
+  geom_col(position = "dodge", width = 0.6) +
+  scale_y_log10(labels = comma) +
+  scale_fill_manual(values = c("Cognate only" = LBLUE, "All tested edges" = NAVY)) +
+  labs(title = "Bipartite cycle rank (cognate = 0 vs tested > 0)", x = NULL, y = "Cycle rank + 1 (log scale)", fill = NULL)
+
+im_t <- read_csv(file.path(RESULTS_ROOT, "repertoire/immrep23_same_hla_tetrads.csv"), show_col_types = FALSE)
+hla_counts <- im_t |> count(mhc, sort = TRUE) |> mutate(mhc = reorder(mhc, n))
+pB <- ggplot(hla_counts, aes(x = n, y = mhc)) +
+  geom_col(fill = ORANGE, width = 0.58) +
+  geom_text(aes(label = comma(n)), hjust = -0.15, size = 3.2) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.18))) +
+  labs(title = "IMMREP23 same-HLA 2x2 tetrads (n = 1,635)", x = "Number of closed tetrads", y = NULL)
+
+tagged(pA | pB)
+```
+
+**What do we see?**
+
+Table `1.8` and Panel A confirm the topological requirement empirically: cognate-only graphs collapse to zero cycle rank (`0` in `IMMREP23` across `20` components, `0` in `CRESTA` across `8`, and `0` in `SuppTable3` across `20`), whereas tested bipartite graphs sustain `2,736` (`IMMREP23`), `1,221` (`CRESTA`), `1,381` (`SuppTable3`), and `189,823` (`SuppTable2 IEDB`; `430` in `9,307`-edge cognate `IEDB`) independent loops. Within `IMMREP23` (`Panel B`), crossed same-HLA $2\times 2$ swaps (`1,635` total) span `HLA-A*02:01` (`1,375`), `HLA-A*01:01` (`224`), `HLA-B*08:01` (`20`), `HLA-B*35:01` (`15`), and `HLA-B*07:02` (`1`). In `ATLAS` (`Table 1.9`), single-study within-`PMID` pairing preserves `29` thermodynamic cycles across `A6` (`13` cycles, `7 >= 0.5 kcal/mol`, `3 >= 1.0 kcal/mol`), `B7` (`5`), `ILAa1b1` (`7`), and `TK3` (`4`).
+
+**Decision point:**
+
+All raw schemas, duplicate keys, empty-interface masks, two real swap extremes, and bipartite cycle-rank invariants are verified. I advance to [Report 02](02_bipartite_identifiability_and_repertoire_projection.html) to verify Theorem 1 nullspace identifiability, sparse LSQR residualization, and out-of-fold discrimination across `1,635` same-HLA swaps.
+
+# Conclusions
+
+Inspecting every raw data table prevented silent `CDR3_b` sequence collisions across `9` clonotypes, isolated `3` `ATLAS Y8F` peptide typos, quarantined `16` undocked crystal interfaces, contrasted two individual tetrads showing opposite behavior of `ipTM` across repertoire vs. isogenic regimes, and verified exact graph cycle ranks across every bipartite benchmark (`0` cognate vs. `1,221`–`189,823` tested).

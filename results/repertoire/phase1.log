@@ -1,0 +1,190 @@
+[slot] 2 cores (0,1): tcr3d: phase1-repertoire
+[Phase 1.1] Decomposing Woods 2026 (CRESTA, SuppTable3, SuppTable2)...
+[Phase 1.2] Decomposing & evaluating IMMREP23 1,635 same-HLA 2x2 tetrads...
+{
+  "woods2026": {
+    "cresta": {
+      "n_edges": 1433,
+      "n_cognate": 205,
+      "r2_add_neg_pae": 0.43118459975105783,
+      "auroc_raw_neg_pae": 0.7637522841026456,
+      "auroc_add_only_pae": 0.5415388893302614,
+      "auroc_cycle_resid_pae": 0.7766346230237546,
+      "auprc_raw_neg_pae": 0.490687665184626,
+      "auprc_cycle_resid_pae": 0.4633786340413987,
+      "r2_add_iptm": 0.36479938876664253,
+      "auroc_raw_iptm": 0.7322137920076269,
+      "auroc_cycle_resid_iptm": 0.7479006117422738
+    },
+    "suppTable3": {
+      "n_edges": 1620,
+      "n_cognate": 221,
+      "r2_add_neg_pae": 0.4575194787313273,
+      "auroc_raw_neg_pae": 0.7426814240294457,
+      "auroc_add_only_pae": 0.5273805788879581,
+      "auroc_cycle_resid_pae": 0.7679531921637628,
+      "auprc_raw_neg_pae": 0.3239225909078969,
+      "auprc_cycle_resid_pae": 0.4136695063197437
+    },
+    "suppTable2": {
+      "n_unique_edges": 199960,
+      "n_cognate": 9307,
+      "r2_add_neg_pae": 0.419967549818213,
+      "auroc_raw_neg_pae": 0.6399056434653616,
+      "auroc_add_only_pae": 0.5675529532866805,
+      "auroc_cycle_resid_pae": 0.617578293266778,
+      "auprc_raw_neg_pae": 0.1376090156254921,
+      "auprc_cycle_resid_pae": 0.06755931300080506
+    }
+  },
+  "immrep23": {
+    "score_decompositions": {
+      "neg_ipae": {
+        "r2_additive": 0.4738201713068988,
+        "auroc_raw": 0.28544385651409065,
+        "auroc_add_only": 0.38847614014838094,
+        "auroc_cycle_resid": 0.3029427034443757,
+        "auprc_raw": 0.11776936721101441,
+        "auprc_cycle_resid": 0.1160372693128466
+      },
+      "neg_ipde": {
+        "r2_additive": 0.4806541720527787,
+        "auroc_raw": 0.28005282102272067,
+        "auroc_add_only": 0.38647709968780203,
+        "auroc_cycle_resid": 0.2980453440319661,
+        "auprc_raw": 0.11570214310911728,
+        "auprc_cycle_resid": 0.11526685607516143
+      },
+      "iptm_tcrpmhc": {
+        "r2_additive": 0.4701554407603766,
+        "auroc_raw": 0.717888167302883,
+        "auroc_add_only": 0.6099512813559635,
+        "auroc_cycle_resid": 0.694960332084078,
+        "auprc_raw": 0.44737132429331494,
+        "auprc_cycle_resid": 0.30371814462530133
+      },
+      "iptm_max": {
+        "r2_additive": 0.4676019166652874,
+        "auroc_raw": 0.7169894682436488,
+        "auroc_add_only": 0.6111365095478808,
+        "auroc_cycle_resid": 0.6891712267966449,
+        "auprc_raw": 0.44460180316963793,
+        "auprc_cycle_resid": 0.2972643540744851
+      },
+      "pdockq2": {
+        "r2_additive": 0.43940962991168786,
+        "auroc_raw": 0.7143261089749384,
+        "auroc_add_only": 0.586290754350955,
+        "auroc_cycle_resid": 0.7336316249359727,
+        "auprc_raw": 0.43628962869455934,
+        "auprc_cycle_resid": 0.37264515459128805
+      },
+      "pdockq_AB": {
+        "r2_additive": 0.538199406885743,
+        "auroc_raw": 0.6994225380513006,
+        "auroc_add_only": 0.5927618511230552,
+        "auroc_cycle_resid": 0.712038511369615,
+        "auprc_raw": 0.4304555159310577,
+        "auprc_cycle_resid": 0.3497294150964291
+      },
+      "proba_HQ": {
+        "r2_additive": 0.44003548013773564,
+        "auroc_raw": 0.6796575325003418,
+        "auroc_add_only": 0.5726442611894117,
+        "auroc_cycle_resid": 0.6967099270610977,
+        "auprc_raw": 0.43384079250258556,
+        "auprc_cycle_resid": 0.3819612769321036
+      },
+      "plddt_cdr3a": {
+        "r2_additive": 0.6845164826154291,
+        "auroc_raw": 0.6605409113770317,
+        "auroc_add_only": 0.5783003868288149,
+        "auroc_cycle_resid": 0.695354345856018,
+        "auprc_raw": 0.3770183878165273,
+        "auprc_cycle_resid": 0.31732014364406186
+      },
+      "plddt_cdr3b": {
+        "r2_additive": 0.6830537070644147,
+        "auroc_raw": 0.6648860720767076,
+        "auroc_add_only": 0.5739992629624736,
+        "auroc_cycle_resid": 0.7025340879855929,
+        "auprc_raw": 0.3951303487087903,
+        "auprc_cycle_resid": 0.32529403179995586
+      }
+    },
+    "same_hla_tetrad_univariate": {
+      "neg_ipae": {
+        "n_tetrads": 1635,
+        "signed_contrast_mean": -0.345404648585432,
+        "signed_contrast_median": -0.32640030899251904,
+        "accuracy": 0.17737003058103976,
+        "auroc": 0.11635269623450123
+      },
+      "neg_ipde": {
+        "n_tetrads": 1635,
+        "signed_contrast_mean": -0.31169500902319053,
+        "signed_contrast_median": -0.2991334241084609,
+        "accuracy": 0.1620795107033639,
+        "auroc": 0.09669526146713506
+      },
+      "iptm_tcrpmhc": {
+        "n_tetrads": 1635,
+        "signed_contrast_mean": 0.2625761467889908,
+        "signed_contrast_median": 0.2539999999999998,
+        "accuracy": 0.8330275229357799,
+        "auroc": 0.8891912727428829
+      },
+      "iptm_max": {
+        "n_tetrads": 1635,
+        "signed_contrast_mean": 0.2499862385321101,
+        "signed_contrast_median": 0.2425,
+        "accuracy": 0.8311926605504587,
+        "auroc": 0.8850433572537544
+      },
+      "pdockq2": {
+        "n_tetrads": 1635,
+        "signed_contrast_mean": 0.3647262152487921,
+        "signed_contrast_median": 0.34663276718539016,
+        "accuracy": 0.8568807339449541,
+        "auroc": 0.9114699969234953
+      },
+      "pdockq_AB": {
+        "n_tetrads": 1635,
+        "signed_contrast_mean": 0.18063168195718657,
+        "signed_contrast_median": 0.18140000000000012,
+        "accuracy": 0.8519877675840979,
+        "auroc": 0.9165891578246964
+      },
+      "proba_HQ": {
+        "n_tetrads": 1635,
+        "signed_contrast_mean": 0.08157751025783769,
+        "signed_contrast_median": 0.0447169311638955,
+        "accuracy": 0.8470948012232415,
+        "auroc": 0.9030740006725382
+      },
+      "plddt_cdr3a": {
+        "n_tetrads": 1635,
+        "signed_contrast_mean": 7.955866041806019,
+        "signed_contrast_median": 7.874473098330242,
+        "accuracy": 0.8269113149847095,
+        "auroc": 0.8906427748642403
+      },
+      "plddt_cdr3b": {
+        "n_tetrads": 1635,
+        "signed_contrast_mean": 8.89369386087985,
+        "signed_contrast_median": 8.744664886515395,
+        "accuracy": 0.8440366972477065,
+        "auroc": 0.9091214790117981
+      }
+    },
+    "same_hla_tetrad_oof_af3_confidence_vs_chance": {
+      "n_tetrads": 1635,
+      "bits_above_chance": 0.2155779358599777,
+      "ci95_low": 0.026459987736447498,
+      "ci95_high": 0.39689989794232755,
+      "perm_p_value": 0.000999000999000999,
+      "accuracy_oof": 0.7877675840978593,
+      "auroc_oof": 0.8482773361761192
+    }
+  }
+}

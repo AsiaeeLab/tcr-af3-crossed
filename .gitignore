@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.Rhistory
+.RData
+.Rproj.user/
+.DS_Store
+data/external/
+af3_runs/
+notebooks/eda_walkthrough.Rmd
+notebooks/eda_walkthrough.html
+results/MASTER_RESULTS_SUMMARY.md

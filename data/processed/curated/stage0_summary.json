@@ -1,0 +1,124 @@
+{
+  "manifest_files": 25,
+  "tcr3d": {
+    "total_complexes": 418,
+    "classI_complexes": 317,
+    "classI_post_2021": 133,
+    "classI_post_2023": 91,
+    "peptide_mutant_pairs_total": 222,
+    "peptide_mutant_pairs_hd1": 68,
+    "peptide_mutant_pairs_any_post": 42,
+    "peptide_mutant_pairs_both_post": 35,
+    "peptide_mutant_pairs_both_post_verified_cif": 21,
+    "tcr_mutant_pairs_total": 56,
+    "tcr_mutant_pairs_any_post": 16,
+    "tcr_mutant_pairs_both_post": 12,
+    "tcr_mutant_pairs_cdr3_dist_le4": 21
+  },
+  "atlas_skempi_dynatph": {
+    "atlas_total_rows": 1174,
+    "atlas_valid_dG_rows": 958,
+    "atlas_post2021_dG_rows": 203,
+    "atlas_post2021_unique_pdbs": 85,
+    "atlas_dedup_4corner_cycles_total": 29,
+    "atlas_dedup_4corner_cycles_ge_05kcal": 14,
+    "atlas_dedup_4corner_cycles_ge_10kcal": 7,
+    "atlas_dedup_4corner_cycles_unique_systems": 4,
+    "skempi_tcr_rows": 751,
+    "skempi_tcr_valid_ddG": 677,
+    "skempi_tcr_unique_pdbs": 36,
+    "skempi_2mut_cycles_total": 58,
+    "skempi_2mut_cycles_cross_interface": 39,
+    "skempi_SUR_n": 64,
+    "skempi_SUR_median_abs_ddG": 0.09128600845268174,
+    "skempi_COR_n": 232,
+    "skempi_COR_median_abs_ddG": 0.9435868590708283,
+    "dynatph_complexes": 256,
+    "dynatph_atlas_overlap": 208,
+    "dynatph_skempi_overlap": 28
+  },
+  "wang2026_yang2022": {
+    "activation_binary_shape": [
+      16,
+      21
+    ],
+    "activation_19_2_iso_tetrads": 26,
+    "activation_9crystal_iso_tetrads": 40,
+    "yeast_19_2_allmutants_rows": 1625794,
+    "yeast_unique_peptides": 1400415,
+    "yeast_discordant_peptides_19_2_variants": 181,
+    "yeast_19_2_variant_2x2_tetrads": 1676,
+    "yeast_discordant_netmhc_counts": {
+      "UNK": 181
+    },
+    "yang2022_9mer_peptides": 19
+  },
+  "repertoire_graphs": {
+    "immrep23_tested_graph": {
+      "m": 3484,
+      "n_receptors": 729,
+      "n_ligands": 20,
+      "v": 749,
+      "c": 1,
+      "cycle_rank": 2736
+    },
+    "immrep23_cognate_graph": {
+      "m": 598,
+      "n_receptors": 598,
+      "n_ligands": 20,
+      "v": 618,
+      "c": 20,
+      "cycle_rank": 0
+    },
+    "immrep23_same_hla_tetrads": 1635,
+    "immrep23_all_tetrads": 8773,
+    "woods_cresta_all_graph": {
+      "m": 1433,
+      "n_receptors": 205,
+      "n_ligands": 8,
+      "v": 213,
+      "c": 1,
+      "cycle_rank": 1221
+    },
+    "woods_cresta_cognate_graph": {
+      "m": 205,
+      "n_receptors": 205,
+      "n_ligands": 8,
+      "v": 213,
+      "c": 8,
+      "cycle_rank": 0
+    },
+    "woods_supp3_all_graph": {
+      "m": 1620,
+      "n_receptors": 219,
+      "n_ligands": 22,
+      "v": 241,
+      "c": 2,
+      "cycle_rank": 1381
+    },
+    "woods_supp3_cognate_graph": {
+      "m": 221,
+      "n_receptors": 219,
+      "n_ligands": 22,
+      "v": 241,
+      "c": 20,
+      "cycle_rank": 0
+    },
+    "woods_supp2_all_graph": {
+      "m": 199960,
+      "n_receptors": 8827,
+      "n_ligands": 1312,
+      "v": 10139,
+      "c": 2,
+      "cycle_rank": 189823
+    },
+    "woods_supp2_cognate_graph": {
+      "m": 9307,
+      "n_receptors": 8545,
+      "n_ligands": 1170,
+      "v": 9715,
+      "c": 838,
+      "cycle_rank": 430
+    }
+  }
+}
