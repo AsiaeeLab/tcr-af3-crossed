@@ -93,6 +93,8 @@ for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEX
     os.environ.setdefault(var, "1")
 ```
 
+> **Quantitative update, 4 December 2026.** The tables and plots use the revised estimates. The surrounding exploratory narrative records the earlier analysis. See the [quantitative remediation receipt](../../REMEDIATION_RECEIPT.md) for the interpretation of each comparison.
+
 # Executive Summary
 
 Linear-algebraic verification (`SymPy` + `SVD` projector checks) confirms **Proposition S1** and **Corollary S1** identically under the four-component structural decomposition $s_{rp} = a_r + b_p + \phi_{g(r),h(p)} + \tau_{rp}$: uncrossed cognate stars carry zero cycle dimension ($c_{\mathrm{rank}}(G) = 0$), whereas crossed graphs yield $c_{\mathrm{rank}}(G) = m - v + c$ (`1` for $\mathcal{K}_{2,2}$, `12` for $\mathcal{K}_{5,4}$, `1` for $\mathcal{C}_6$ with zero 4-cycles), and orthogonal projection $\Pi_{\mathrm{cyc}} = I_m - U_k U_k^{\top}$ ($k = v - c$) erases random receptor and ligand main effects to machine zero. Across `Woods–Altin`, additive main effects absorb `42.0%`–`45.8%` of `-ipAE` variance (`36.5%` for `CRESTA ipTM`) while predicting pairing near chance (`0.527`–`0.568` AUROC); projecting onto the cycle subspace lifts `CRESTA` AUROC (`0.764 → 0.777`) and `SuppTable3` (`0.743 → 0.768`, `AP 0.324 → 0.414`) while lowering `IEDB` precision (`AP 0.138 → 0.068`). Inside `IMMREP23` (`3,484` edges), joint categorical `prefix × HLA` groups (`1,455` categories, `759` singletons) absorb `48.7%`–`71.3%` in-sample variance (`11.9%`–`50.8%` adjusted; `-0.4%`–`35.5%` non-singleton OOF). Yet across `1,635` same-HLA swaps (`549` corners), global `pDockQ2` reaches `85.7%` accuracy (`0.911` canonical / `0.921` sym.\ AUROC), `ipTM` reaches `83.3%` (`0.907` sym.\ AUROC---the like-for-like benchmark against Report 03), and the `10`-feature (`8`-family) vertex-disjoint cross-fit model achieves `0.903` canonical / `0.913` symmetrized OOF AUROC (`84.2%`, `+0.440` bits/tetrad, `95% CI [0.357, 0.515]`, $P = 0.001$).
@@ -263,7 +265,7 @@ by_hla <- bind_rows(lapply(names(f12$immrep23_by_hla), function(h) {
 })) |> arrange(desc(n_tetrads))
 show_tbl(by_hla, caption = "Table 2.5: IMMREP23 crossed tetrad accuracy stratified by MHC allele")
 
-oof_imm <- as_tibble(s1$immrep23$same_hla_tetrad_oof_af3_confidence_vs_chance)
+oof_imm <- as_tibble(s1$immrep23$same_hla_tetrad_oof_af3_confidence_vs_chance[names(s1$immrep23$same_hla_tetrad_oof_af3_confidence_vs_chance) != "pdockq2_by_hla"])
 show_tbl(oof_imm, caption = "Table 2.6: IMMREP23 two-way vertex-disjoint out-of-fold logistic benchmark")
 
 pA <- imm_dec |>

@@ -121,6 +121,8 @@ RESULTS_DIR   = _first_dir(os.environ.get("RESULTS_DIR"), "../results", "../../r
 PRECOMP_DIR   = _first_dir(str(DATA_DIR / "precomputed_af3"), "../data/precomputed_af3", "../../data/precomputed_af3")
 ```
 
+> **Quantitative update, 4 December 2026.** The tables and plots use the revised estimates. The surrounding exploratory narrative records the earlier analysis. See the [quantitative remediation receipt](../../REMEDIATION_RECEIPT.md) for the interpretation of each comparison.
+
 # Executive Summary
 
 Auditing raw inputs across all four resolution tiers flags four data-hygiene hazards that would corrupt naive scoring pipelines: (`1`) `IMMREP23` exports `17,420` model rows (`1` seed, `5` diffusion samples/pair) spanning `3,484` unique `(TCR, peptide, HLA)` edges (`598` cognate), while `Woods SuppTable3` collapses from `1,630` raw rows to `1,620` unique edges; (`2`) `9` of `21` TCR clonotypes in `Wang–Garcia tcr_cdr3b.csv` share identical `CDR3_b` sequences across different `TRAV`/`CDR3α` backgrounds, requiring explicit `tcr_id` (`19.2..19.2C5`) keying across `1,625,794` round-4 yeast rows; (`3`) `ATLAS` contains `3` sequence-typo rows for `A6 Y8F` (`LLFGFPVYV`), `SKEMPI 2.0` drops from `7,085` rows to `751` TCR entries (`679` parsed $K_d$ rows, `677` finite $\Delta\Delta G$), and `16/199` docked crystal entries fail empty-interface checks (`183` docked); and (`4`) contrasting two real $2\times 2$ tetrads directly illustrates when global `ipTM` works (`IMMREP23 HLA-A*02:01` `C(pDockQ2) = +1.341`) versus when it inverts (`Wang B27` `19.2C2` vs `19.2C5`: `C(ipTM) = -0.280` vs. `C(CDR3β < 4.5 Å) = +61`).

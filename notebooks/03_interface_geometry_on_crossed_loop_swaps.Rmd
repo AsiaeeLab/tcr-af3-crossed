@@ -1,6 +1,6 @@
 ---
 title: "Crossed Comparisons Report 03: Interfacial Geometry on Isogenic HLA-B*27:05 Loop Swaps"
-subtitle: "Wang–Garcia 19.2..19.2C5 CDR3b Engineering: Why Global ipTM Collapses to 0.490 While <4.5 A Packing Hits 0.998 (+0.661 Bits)"
+subtitle: "Wang–Garcia B27 loop swaps across top-ranked structures and five diffusion samples"
 author: "Amir Asiaee"
 date: "`r format(Sys.Date(), '%B %d, %Y')`"
 output:
@@ -93,6 +93,8 @@ for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEX
     os.environ.setdefault(var, "1")
 ```
 
+> **Quantitative update, 4 December 2026.** The tables and plots use the revised estimates. The surrounding exploratory narrative records the earlier analysis. See the [quantitative remediation receipt](../../REMEDIATION_RECEIPT.md) for the interpretation of each comparison.
+
 # Executive Summary
 
 Zooming in from coarse repertoire swaps (where `ipTM` achieved `0.907` symmetrized AUROC) to the fixed-scaffold loop scale, holding `HLA-B*27:05`, `TRAV21`/`CDR3α`, and the `TRBV9` chassis constant while mutating only `CDR3β` across `Wang–Garcia` variants (`19.2..19.2C5`, `1,625,794` round-4 yeast rows, `181` discordant peptides, `48` folded opposite-preference tetrads across `43` corners, cycle rank `29`, and `5` motif clusters forming `6` unique motif-pair fold blocks) eliminates all germline and HLA scaffolding variation. Under these fixed-scaffold swaps, whole-complex `af3_iptm` discrimination falls to chance (`0.490` AUROC, `19/48 = 39.6%` sign accuracy) and `af3_pae_tcr_pep` reaches `0.561`. The three-feature sequence-chemistry comparator alone already classifies `48/48` swaps (`1.000` sym.\ AUROC, `+0.357` bits over chance), while local `<4.5 Å` `CDR3β` heavy-atom contacts classify `46/48` (`95.8%`, `0.998` AUROC; median `+60.5`, mean `+56.77` contacts) and nonpolar C–C `<4.5 Å` contacts reach `0.992`. Adding the `14` local contact features $F$ to the `15`-feature baseline $B$ (`0.802` sym.\ AUROC, `39/48`) lifts held-out classification to `48/48` (`1.000`) and delivers $\Delta_{\mathrm{geom}} = +0.661$ bits/tetrad over $B$ (`6` motif-pair-block `95% CI [0.214, 1.356]`, exact $2^6$ one-sided $P = 0.0312$, MC $P = 0.034$) and $+0.358$ bits/tetrad over the `48/48` sequence-only comparator (`95% CI [0.156, 0.540]`, exact $P = 0.0156$, MC $P = 0.015$), whereas `25`-seed corner-level geometry shuffles collapse below zero (`-0.057` median bits).
@@ -160,7 +162,7 @@ wang_dir_check = pd.DataFrame([
 ```
 
 ```{r wang-tables-and-plots, fig.width=11.5, fig.height=4.8}
-show_tbl(py$wang_dir_check, caption = "Table 3.3: Direct sign-direction separation on 48 raw crossed tetrads")
+show_tbl(py$wang_dir_check, caption = "Table 3.3: Top-ranked contact and confidence signs on 48 raw crossed tetrads")
 
 wang_uni <- bind_rows(lapply(names(b1$univariate_tetrad_auc), function(k) {
   d <- b1$univariate_tetrad_auc[[k]]
@@ -176,7 +178,7 @@ wang_uni <- bind_rows(lapply(names(b1$univariate_tetrad_auc), function(k) {
                     "Local <4.5 A geometry (F)", "Baseline confidence / seq (B)")
   )
 })) |> arrange(desc(auc_sym))
-show_tbl(wang_uni, caption = "Table 3.4: Full 29-feature univariate crossed tetrad AUROC ranking (Wang B27)")
+show_tbl(wang_uni, caption = "Table 3.4: Top-ranked structures, 29-feature univariate crossed tetrad AUROC ranking (Wang B27)")
 
 eval_tbl <- tibble(
   Evaluation = c(
@@ -231,13 +233,13 @@ eval_tbl <- tibble(
     NA_real_, NA_real_
   )
 )
-show_tbl(eval_tbl, digits = 4, caption = "Table 3.5: Motif-disjoint OOF log-loss gain (Delta_geom), two-way sensitivity checks, and negative placebos")
+show_tbl(eval_tbl, digits = 4, caption = "Table 3.5: Motif-disjoint OOF log-loss gain (Delta_geom), two-way sensitivity checks and placebos for top-ranked structures")
 
 wang_funnel <- read_csv(file.path(RESULTS_ROOT, "audit_r1/wang_1676_to_48_funnel.csv"), show_col_types = FALSE)
 show_tbl(wang_funnel, caption = "Table 3.5b: Wang 1,676 -> 48 tetrad selection funnel and shared 19.2C5 provenance")
 
 wang_cmp <- read_csv(file.path(RESULTS_ROOT, "audit_r1/wang_comparator_summary.csv"), show_col_types = FALSE)
-show_tbl(wang_cmp, digits = 4, caption = "Table 3.5c: Wang 48/48 sequence-only vs 15-feature baseline (0.802) vs full model with motif-block CIs and permutation P (0.0150 / 0.0340)")
+show_tbl(wang_cmp, digits = 4, caption = "Table 3.5c: Nested scores for top-ranked structures and five-sample means. Contrasts give full minus the named comparator, motif-block intervals and exact P values")
 
 pA <- wt_tet |>
   mutate(Z_lbl = factor(Z, levels = c(0, 1), labels = c("Z = 0 decoy", "Z = 1 cognate"))) |>
@@ -246,7 +248,7 @@ pA <- wt_tet |>
   geom_vline(xintercept = 0, linetype = "dashed", color = GRAY) +
   geom_point(size = 2.7, alpha = 0.88) +
   scale_color_manual(values = c("Z = 0 decoy" = NAVY, "Z = 1 cognate" = ORANGE)) +
-  labs(title = "Wang B27: Global ipTM vs <4.5 A CDR3b contacts", x = "C(af3_iptm)", y = "C(CDR3b contacts < 4.5 A)", color = NULL, shape = NULL)
+  labs(title = "B27 top-ranked structures", x = "C(af3_iptm)", y = "C(CDR3b contacts < 4.5 A)", color = NULL, shape = NULL)
 
 top_feats <- wang_uni |>
   filter(feature %in% c("n_contacts_45_b", "n_hydrophobic_cc_45", "n_contacts_38_b", "p4_p8_contacted_frac",

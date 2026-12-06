@@ -7,6 +7,10 @@ import re
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
+from src.matched_cycles import skempi_experiments, matched_skempi_summary, read_matched_atlas_cycles
+
+from src.b27_sensitivity import sample_summary
+
 import numpy as np
 import pandas as pd
 from scipy.stats import mannwhitneyu, pearsonr, spearmanr, wilcoxon
@@ -452,6 +456,8 @@ def adjudicate_pillar3_templates(paths: TCR3dPaths) -> dict:
                 "on_mut_rmsd_med": float(g["on_mut_pep_rmsd"].median()),
                 "off_mut_rmsd_med": float(g["off_mut_pep_rmsd"].median()),
                 "delta_on_off_wt_med": float(g["delta_on_minus_off_wt_pep"].median()),
+                "wilcoxon_p_cdr3b_on_vs_off": float(wilcoxon(g["on_cdr3b_shift"] - g["off_cdr3b_shift"]).pvalue) if len(g) >= 5 else None,
+                "wilcoxon_p_turnover_on_vs_off": float(wilcoxon(g["on_jaccard_shift"] - g["off_jaccard_shift"]).pvalue) if len(g) >= 5 else None,
                 "wilcoxon_p_cos_on_vs_off": float(w_cos) if not np.isnan(w_cos) else None,
                 "wilcoxon_p_shift_on_vs_off": float(w_shift) if not np.isnan(w_shift) else None,
             }
@@ -495,6 +501,8 @@ def adjudicate_arm_b_wang(paths: TCR3dPaths) -> dict:
         if not pre_csv.exists():
             return {"status": "not_folded"}
         feat_df = pd.read_csv(pre_csv)
+        if "cif_path" in feat_df:
+            feat_df = feat_df.drop(columns="cif_file", errors="ignore")
 
     feat_df.to_csv(paths.stage3_dir / "arm_b1_wang_corner_features.csv", index=False)
 
@@ -616,9 +624,12 @@ def adjudicate_arm_b_wang(paths: TCR3dPaths) -> dict:
             "signed_mean": float(np.mean(signed)),
         }
 
-    if res.delta_geom_bits >= 0.05 and res.ci95_low > 0.0 and res.perm_p_value < 0.01:
+    sensitivity = sample_summary(paths.precomputed_af3_dir / "b27_diffusion_features.csv", paths.stage3_dir, tdf, p_cmap_motif,
+                                 BASELINE_COLS, BASELINE_SEQ_CROSS_COLS, LOCAL_GEOM_COLS)
+    primary = next(g for g in sensitivity["gains"] if g["selection"] == "top" and g["baseline"] == "B")
+    if primary["delta"] >= 0.05 and primary["ci_low"] > 0 and primary["p_block"] < 0.01:
         verdict = "POSITIVE_GAIN"
-    elif res.ci95_high < 0.05:
+    elif primary["ci_high"] < 0.05:
         verdict = "CLEAN_BOUNDED_NULL"
     else:
         verdict = "INCONCLUSIVE"
@@ -627,6 +638,7 @@ def adjudicate_arm_b_wang(paths: TCR3dPaths) -> dict:
         "status": "completed",
         "n_corners_folded": int(len(feat_df)),
         "n_distinct_tetrad_corners": int(len(used_corners)),
+        "sample_sensitivity": sensitivity,
         "n_peptides_covered": int(len(peps_avail)),
         "n_variants_covered": int(len(vars_avail)),
         "n_tetrads": res.n_tetrads,
@@ -808,7 +820,8 @@ def compute_dynatph_crystal_comparison(
     r_atom_md, p_atom_md = spearmanr(df_c["cryst_contacts_45"], df_c["md_contact_sum"])
     r_res_n05, p_res_n05 = spearmanr(df_c["cryst_res_pairs_45"], df_c["md_persistent_n05"])
 
-    kd_sub = df_c.dropna(subset=["log10_kd"])
+    # Restore ties between identical reported affinities after log conversion and CSV I/O.
+    kd_sub = df_c.dropna(subset=["log10_kd"]).round({"log10_kd": 12, "md_contact_sum": 12})
     r_cryst_kd, p_cryst_kd = spearmanr(kd_sub["cryst_contacts_45"], kd_sub["log10_kd"])
     r_md_kd, p_md_kd = spearmanr(kd_sub["md_contact_sum"], kd_sub["log10_kd"])
     r_tot_kd, p_tot_kd = spearmanr(kd_sub["md_tcr_contact_mean"], kd_sub["log10_kd"])
@@ -831,6 +844,11 @@ def compute_dynatph_crystal_comparison(
         "spearman_md_tcr_total_vs_log10kd": float(r_tot_kd),
         "p_md_tcr_total_vs_log10kd": float(p_tot_kd),
     }
+    for measure, column in [("res45_b", "cryst_res_pairs_45_b"), ("res45", "cryst_res_pairs_45")]:
+        rho, pval = spearmanr(kd_sub[column], kd_sub["log10_kd"])
+        summary[f"spearman_cryst_{measure}_vs_log10kd"] = float(rho)
+        summary[f"p_cryst_{measure}_vs_log10kd"] = float(pval)
+
     (paths.stage3_dir / "dynatph_crystal_vs_md_summary.json").write_text(json.dumps(summary, indent=2))
     return summary
 
@@ -854,8 +872,10 @@ def adjudicate_arm_c_atlas_skempi_dynatph(paths: TCR3dPaths) -> dict:
         pre_c = paths.precomputed_af3_dir / "arm_c_atlas_corner_features.csv"
         if pre_c.exists():
             all_f = pd.read_csv(pre_c)
+            if "cif_path" in all_f:
+                all_f = all_f.drop(columns="cif_file", errors="ignore")
 
-    cyc = pd.read_csv(paths.stage0_dir / "atlas_deduplicated_4corner_cycles.csv")
+    cyc = read_matched_atlas_cycles(paths.stage0_dir, paths.atlas_dir)
     atlas_eval: dict = {"status": "not_folded"}
     if len(all_f):
         all_f.to_csv(paths.stage3_dir / "arm_c_atlas_corner_features.csv", index=False)
@@ -1018,6 +1038,8 @@ def adjudicate_arm_c_atlas_skempi_dynatph(paths: TCR3dPaths) -> dict:
         "n_contact_rows": int(len(dyna_df)),
         "n_complexes_descriptor": int(len(dyna_desc)),
         "n_complexes_with_kd": int(len(merged_d)),
+        "n_incompatible_all_reps_ge_05": int(((dyna_df["freq_mean"] >= .5) &
+            (dyna_df["freq_sd"] - .0005 > np.sqrt(3) * (dyna_df["freq_mean"] + .0005 - .5))).sum()),
         "high_persistence_frac_ge_05": float((dyna_df["freq_mean"] >= 0.5).mean()),
         "transient_frac_01_to_05": float(((dyna_df["freq_mean"] >= 0.1) & (dyna_df["freq_mean"] < 0.5)).mean()),
         "spearman_md_contact_sum_vs_log10kd": float(rho_md_sum),
@@ -1037,6 +1059,7 @@ def adjudicate_arm_c_atlas_skempi_dynatph(paths: TCR3dPaths) -> dict:
     return {
         "atlas_4corner_af3": atlas_eval,
         "skempi_energetic_controls": {
+            "matched": matched_skempi_summary(skempi_experiments(sk_valid)),
             "single_obs_n": int(len(sk_single)),
             "single_unique_pdb_mut_n": n_unique_pdb_mut,
             "sur_n": int(len(sur)),

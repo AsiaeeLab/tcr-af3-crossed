@@ -31,18 +31,22 @@ def write_master_summary(paths: TCR3dPaths) -> Path:
     dc = p2c["dynatph_crystal_comparison"]
     onoff = p3["pillar3_templates_on_off"]
 
+    post_pep = onoff["strata"]["peptide_mutant_both_post"]
+    repertoire = p1["immrep23"]["same_hla_tetrad_oof_af3_confidence_vs_chance"]
+    sensitivity = b1["sample_sensitivity"]
+    seq_gain = {r["selection"]: r for r in sensitivity["gains"] if r["baseline"] == "seq"}
     lines = [
         "# Master Quantitative Summary",
         "",
         "| Module | Primary Scope | Verified Output |",
         "|---|---|---|",
         f"| **Repertoire Cycle Ranks** | IMMREP23 (`m={p0['repertoire_graphs']['immrep23_tested_graph']['m']}`) vs Woods-Altin | Tested cycle rank = `{p0['repertoire_graphs']['immrep23_tested_graph']['cycle_rank']}`, Same-HLA tetrads = `{p0['repertoire_graphs']['immrep23_same_hla_tetrads']}` |",
-        f"| **Additive Confounding** | IMMREP23 `1,635` same-HLA swaps | V-prefix+HLA $R^2$ up to `{p1['immrep23']['score_decompositions']['plddt_cdr3b']['r2_vhla_scaffold']*100:.1f}%`; pDockQ2 acc = `{p1['immrep23']['same_hla_tetrad_univariate']['pdockq2']['accuracy']*100:.1f}%`, OOF AUROC = `{p1['immrep23']['same_hla_tetrad_oof_af3_confidence_vs_chance']['auroc_oof']:.3f}` |",
-        f"| **Wang–Garcia B27** | `{b1['n_tetrads']}` tetrads (`{b1['n_corners_folded']}` folded corners) | AUROC `{b1['auc_baseline']:.3f}` ($B$) -> `{b1['auc_full']:.3f}` ($B\\cup F$), $\\Delta_{{\\mathrm{{geom}}}} = +{b1['delta_geom_bits']:.3f}$ bits, $P = {b1['perm_p_value']:.4f}$ |",
-        f"| **ATLAS A6 SPR Cycles** | `{at['n_cycles_evaluated']}` cycles (`{at['n_corners_folded']}` corners) | LOOCV $r = {at['loocv_signed_dddg_r_base']:.3f} \\to +{at['loocv_signed_dddg_r_full']:.3f}$, CDR3a pLDDT $\\rho = {at['univariate_correlations']['plddt_cdr3a_mean']['spearman_signed_dddg']:.3f}$ |",
-        f"| **SKEMPI-TCR** | `{sk['single_obs_n']}` single (`{sk['single_unique_pdb_mut_n']}` uniq.) + `{sk['cross_2mut_n']}` cross cycles | Core/Surface = `{sk['cor_median_abs_ddg']/sk['sur_median_abs_ddg']:.1f}x`, Cross vs within $P = {sk['cross_vs_within_mannwhitney_p']:.4f}$ |",
+        f"| **Repertoire discrimination** | IMMREP23 {repertoire['n_tetrads']} same-HLA tetrads | Canonical/symmetrized AUROC {repertoire['auroc_oof_canonical']:.5f}/{repertoire['auroc_oof_symmetrized']:.5f}, {repertoire['bits_above_chance']:+.5f} bits, five-HLA exact P = {repertoire['p_hla_exact']:.5f} |",
+        f"| **Wang–Garcia B27** | {b1['n_tetrads']} tetrads, six motif-pair blocks | Full minus sequence, top {seq_gain['top']['delta']:+.5f} bits (exact P = {seq_gain['top']['p_block']:.5f}), five-sample mean {seq_gain['mean5']['delta']:+.5f} bits (exact P = {seq_gain['mean5']['p_block']:.4f}) |",
+        f"| **ATLAS A6 SPR** | {at['n_cycles_evaluated']} native cycles | LOOCV RMSE {at['loocv_signed_rmse_full']:.3f} full, {at['loocv_signed_rmse_mean_only']:.3f} training mean (kcal/mol) |",
+        f"| **SKEMPI-TCR** | `{sk['single_obs_n']}` single (`{sk['single_unique_pdb_mut_n']}` uniq.) + `{sk['cross_2mut_n']}` cross cycles | Core/Surface = `{sk['cor_median_abs_ddg']/sk['sur_median_abs_ddg']:.1f}x`, matched cross vs within $P = {sk['matched']['p']:.4f}$ |",
         f"| **DynaTPH MD** | `{dc['n_matched_crystals']}` crystals vs MD sum (`{dy['n_contact_rows']}` contacts) | CDR3b crystal vs MD $\\rho = {dc['spearman_cryst_res45_b_vs_md_sum']:+.3f}$, Uncrossed MD vs $\\log K_d$ $\\rho = {dy['spearman_md_contact_sum_vs_log10kd']:.3f}$ |",
-        f"| **Templates ON vs OFF** | `{onoff['n_paired_on_off_evaluated']}` paired crystals (`15` post-pep), `{onoff['wt_sham_seed_dispersion']['n_pairs']}` WT shams | Post pep CDR3b `{onoff['strata']['peptide_mutant_both_post']['on_cdr3b_shift_med']:.3f}` -> `{onoff['strata']['peptide_mutant_both_post']['off_cdr3b_shift_med']:.3f}` A; WT sham Jaccard `{onoff['wt_sham_seed_dispersion']['jaccard_shift_median']*100:.1f}%` |",
+        f"| **Templates ON vs OFF** | {onoff['n_paired_on_off_evaluated']} pairs, including {post_pep['n_pairs']} post-cutoff peptide pairs | CDR3β median {post_pep['on_cdr3b_shift_med']:.3f}/{post_pep['off_cdr3b_shift_med']:.3f} Å ON/OFF. Paired P = {post_pep['wilcoxon_p_cdr3b_on_vs_off']:.4f} for CDR3β and {post_pep['wilcoxon_p_turnover_on_vs_off']:.4f} for turnover |",
         "",
     ]
     out_md = paths.results_dir / "MASTER_RESULTS_SUMMARY.md"

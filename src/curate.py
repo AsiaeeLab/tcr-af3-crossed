@@ -7,6 +7,8 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from src.matched_cycles import match_native_a6, native_a6_experiments, skempi_experiments
+
 import numpy as np
 import openpyxl
 import pandas as pd
@@ -456,7 +458,7 @@ def audit_atlas_skempi_dynatph(paths: TCR3dPaths) -> dict:
                         ),
                     })
     df_cyc = pd.DataFrame(cycles)
-    df_cyc.to_csv(paths.stage0_dir / "atlas_deduplicated_4corner_cycles.csv", index=False)
+
 
     atlas_post = at[at["post_2021"] & at["dG"].notna()].copy()
     atlas_post.to_csv(paths.stage0_dir / "atlas_post2021_rows.csv", index=False)
@@ -476,6 +478,15 @@ def audit_atlas_skempi_dynatph(paths: TCR3dPaths) -> dict:
     tcr_sk_valid = tcr_sk[tcr_sk["ddG_kcal"].notna()].copy()
     tcr_sk_valid["pdb4"] = tcr_sk_valid["#Pdb"].str[:4]
     tcr_sk_valid.to_csv(paths.stage0_dir / "skempi2_tcr_valid.csv", index=False)
+    experiments = skempi_experiments(tcr_sk_valid)
+    experiments.to_csv(paths.stage0_dir / "skempi_matched_experiments.csv", index=False)
+    nominal_count = len(df_cyc)
+    source_temps = at.loc[(at.TCRname == "A6") & (at.PMID == 23736024), "Temperature_K"]
+    temp, = pd.to_numeric(source_temps).dropna().unique()
+    native = native_a6_experiments(tcr_sk_valid, temp)
+    native.to_csv(paths.stage0_dir / "a6_spr_experiments.csv", index=False)
+    df_cyc = match_native_a6(df_cyc, native)
+    df_cyc.to_csv(paths.stage0_dir / "atlas_deduplicated_4corner_cycles.csv", index=False)
 
     # Export complete 2-mutation cycles in SKEMPI 2.0
     cycle_rows = []
@@ -529,6 +540,7 @@ def audit_atlas_skempi_dynatph(paths: TCR3dPaths) -> dict:
         "atlas_valid_dG_rows": int(at["dG"].notna().sum()),
         "atlas_post2021_dG_rows": int(len(atlas_post)),
         "atlas_post2021_unique_pdbs": int(atlas_post["base_pdb"].nunique()),
+        "atlas_nominal_cycles_before_background_matching": nominal_count,
         "atlas_dedup_4corner_cycles_total": int(len(df_cyc)),
         "atlas_dedup_4corner_cycles_ge_05kcal": int((df_cyc["abs_dddG_kcal"] >= 0.5).sum()),
         "atlas_dedup_4corner_cycles_ge_10kcal": int((df_cyc["abs_dddG_kcal"] >= 1.0).sum()),

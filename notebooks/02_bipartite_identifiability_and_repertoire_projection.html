@@ -11,7 +11,7 @@
 
 <meta name="author" content="Amir Asiaee" />
 
-<meta name="date" content="2026-11-22" />
+<meta name="date" content="2026-12-04" />
 
 <title>Crossed Comparisons Report 02: Bipartite Cycle-Space Identifiability &amp; Repertoire Projection</title>
 
@@ -1821,11 +1821,17 @@ Cycle-Space Identifiability &amp; Repertoire Projection</h1>
 Residualization, V-prefix x HLA Confounding, and 1,635 Same-HLA IMMREP23
 Swaps</h3>
 <h4 class="author">Amir Asiaee</h4>
-<h4 class="date">November 22, 2026</h4>
+<h4 class="date">December 04, 2026</h4>
 
 </div>
 
 
+<blockquote>
+<p><strong>Quantitative update, 4 December 2026.</strong> The tables and
+plots use the revised estimates. The surrounding exploratory narrative
+records the earlier analysis. See the <a href="../../REMEDIATION_RECEIPT.md">quantitative remediation receipt</a>
+for the interpretation of each comparison.</p>
+</blockquote>
 <div id="executive-summary" class="section level1" number="1">
 <h1><span class="header-section-number">1</span> Executive Summary</h1>
 <p>Linear-algebraic verification (<code>SymPy</code> + <code>SVD</code>
@@ -2171,6 +2177,9 @@ metric
 r2_add
 </th>
 <th style="text-align:right;">
+r2_add_leave_one_edge_out
+</th>
+<th style="text-align:right;">
 r2_tcr_only
 </th>
 <th style="text-align:right;">
@@ -2214,6 +2223,9 @@ norm_ipae
 0.474
 </td>
 <td style="text-align:right;">
+0.097
+</td>
+<td style="text-align:right;">
 0.426
 </td>
 <td style="text-align:right;">
@@ -2253,6 +2265,9 @@ norm_ipde
 </td>
 <td style="text-align:right;">
 0.481
+</td>
+<td style="text-align:right;">
+0.093
 </td>
 <td style="text-align:right;">
 0.434
@@ -2296,6 +2311,9 @@ iptm_tcrpmhc
 0.470
 </td>
 <td style="text-align:right;">
+0.091
+</td>
+<td style="text-align:right;">
 0.430
 </td>
 <td style="text-align:right;">
@@ -2335,6 +2353,9 @@ iptm_max
 </td>
 <td style="text-align:right;">
 0.468
+</td>
+<td style="text-align:right;">
+0.094
 </td>
 <td style="text-align:right;">
 0.428
@@ -2378,6 +2399,9 @@ pdockq2
 0.439
 </td>
 <td style="text-align:right;">
+-0.106
+</td>
+<td style="text-align:right;">
 0.408
 </td>
 <td style="text-align:right;">
@@ -2417,6 +2441,9 @@ pdockq_AB
 </td>
 <td style="text-align:right;">
 0.538
+</td>
+<td style="text-align:right;">
+0.142
 </td>
 <td style="text-align:right;">
 0.481
@@ -2460,6 +2487,9 @@ proba_HQ
 0.440
 </td>
 <td style="text-align:right;">
+-0.294
+</td>
+<td style="text-align:right;">
 0.420
 </td>
 <td style="text-align:right;">
@@ -2501,6 +2531,9 @@ plddt_cdr3a
 0.685
 </td>
 <td style="text-align:right;">
+0.446
+</td>
+<td style="text-align:right;">
 0.670
 </td>
 <td style="text-align:right;">
@@ -2540,6 +2573,9 @@ plddt_cdr3b
 </td>
 <td style="text-align:right;">
 0.683
+</td>
+<td style="text-align:right;">
+0.427
 </td>
 <td style="text-align:right;">
 0.668
@@ -3594,7 +3630,7 @@ B*07:02
 </tr>
 </tbody>
 </table>
-<pre class="r"><code>oof_imm &lt;- as_tibble(s1$immrep23$same_hla_tetrad_oof_af3_confidence_vs_chance)
+<pre class="r"><code>oof_imm &lt;- as_tibble(s1$immrep23$same_hla_tetrad_oof_af3_confidence_vs_chance[names(s1$immrep23$same_hla_tetrad_oof_af3_confidence_vs_chance) != &quot;pdockq2_by_hla&quot;])
 show_tbl(oof_imm, caption = &quot;Table 2.6: IMMREP23 two-way vertex-disjoint out-of-fold logistic benchmark&quot;)</code></pre>
 <table class="table table-striped table-hover table-condensed" style="width: auto !important; ">
 <caption>
@@ -3603,6 +3639,24 @@ benchmark
 </caption>
 <thead>
 <tr>
+<th style="text-align:right;">
+auroc_oof_canonical
+</th>
+<th style="text-align:right;">
+auroc_oof_symmetrized
+</th>
+<th style="text-align:right;">
+n_correct
+</th>
+<th style="text-align:right;">
+n_hla_components
+</th>
+<th style="text-align:right;">
+p_hla_exact
+</th>
+<th style="text-align:right;">
+equal_peptide_pair_accuracy
+</th>
 <th style="text-align:right;">
 n_tetrads
 </th>
@@ -3629,22 +3683,40 @@ auroc_oof
 <tbody>
 <tr>
 <td style="text-align:right;">
+0.903
+</td>
+<td style="text-align:right;">
+0.913
+</td>
+<td style="text-align:right;">
+1378
+</td>
+<td style="text-align:right;">
+5
+</td>
+<td style="text-align:right;">
+0.031
+</td>
+<td style="text-align:right;">
+0.784
+</td>
+<td style="text-align:right;">
 1635
 </td>
 <td style="text-align:right;">
-0.44
+0.441
 </td>
 <td style="text-align:right;">
 0.357
 </td>
 <td style="text-align:right;">
-0.515
+0.516
 </td>
 <td style="text-align:right;">
 0.001
 </td>
 <td style="text-align:right;">
-0.842
+0.843
 </td>
 <td style="text-align:right;">
 0.903

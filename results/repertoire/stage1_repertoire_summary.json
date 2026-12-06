@@ -145,6 +145,20 @@
         "auprc_cycle_resid": 0.32529403179995586
       }
     },
+    "leave_one_edge_out": {
+      "n_edges": 3368,
+      "r2": {
+        "norm_ipae": 0.09666671349238165,
+        "norm_ipde": 0.09271038109173746,
+        "iptm_tcrpmhc": 0.0908171698553647,
+        "iptm_max": 0.09393751697864416,
+        "pdockq2": -0.10571972487383996,
+        "pdockq_AB": 0.14188953395706527,
+        "proba_HQ": -0.29440096378651015,
+        "plddt_cdr3a": 0.44626344873429236,
+        "plddt_cdr3b": 0.42702309705306374
+      }
+    },
     "same_hla_tetrad_univariate": {
       "norm_ipae": {
         "n_tetrads": 1635,
@@ -220,13 +234,46 @@
       }
     },
     "same_hla_tetrad_oof_af3_confidence_vs_chance": {
+      "auroc_oof_canonical": 0.9032403465718436,
+      "auroc_oof_symmetrized": 0.9133537206931703,
+      "n_correct": 1378,
+      "n_hla_components": 5,
+      "p_hla_exact": 0.03125,
+      "pdockq2_by_hla": {
+        "A*01:01": {
+          "sum": 172,
+          "size": 224,
+          "mean": 0.7678571428571429
+        },
+        "A*02:01": {
+          "sum": 1199,
+          "size": 1375,
+          "mean": 0.872
+        },
+        "B*07:02": {
+          "sum": 1,
+          "size": 1,
+          "mean": 1.0
+        },
+        "B*08:01": {
+          "sum": 15,
+          "size": 20,
+          "mean": 0.75
+        },
+        "B*35:01": {
+          "sum": 14,
+          "size": 15,
+          "mean": 0.9333333333333333
+        }
+      },
+      "equal_peptide_pair_accuracy": 0.7836356979204364,
       "n_tetrads": 1635,
-      "bits_above_chance": 0.4401590434122665,
-      "ci95_low": 0.3565978603112791,
-      "ci95_high": 0.5152132490009877,
+      "bits_above_chance": 0.44058090595484695,
+      "ci95_low": 0.3574310684853957,
+      "ci95_high": 0.5159731560166916,
       "perm_p_value": 0.000999000999000999,
-      "accuracy_oof": 0.8415902140672783,
-      "auroc_oof": 0.9031133513153846
+      "accuracy_oof": 0.8428134556574923,
+      "auroc_oof": 0.9032403465718436
     }
   }
 }

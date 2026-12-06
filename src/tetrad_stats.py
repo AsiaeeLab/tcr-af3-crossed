@@ -25,6 +25,7 @@ class TetradContrastEval:
     acc_full: float
     auc_baseline: float
     auc_full: float
+    full_predictions: np.ndarray
     placebo_delta_bits: float
 
 
@@ -34,45 +35,47 @@ def _odd_scale_fit(X: np.ndarray) -> np.ndarray:
     return np.where(rms > 1e-12, rms, 1.0)
 
 
-def _fit_odd_cond_logit(
-    X_tr: np.ndarray,
-    y_tr: np.ndarray,
-    c_grid: Sequence[float] = (0.01, 0.05, 0.25, 1.0),
-) -> tuple[LogisticRegression, np.ndarray]:
-    """Fit L2-regularized conditional logistic regression without intercept via internal CV."""
-    rms = _odd_scale_fit(X_tr)
-    Xs = X_tr / rms
-    if len(np.unique(y_tr)) < 2:
-        Xs = np.vstack([Xs, -Xs])
-        y_fit = np.concatenate([y_tr, 1 - y_tr])
+REPERTOIRE_GRID = (0.01, 0.05, 0.25, 1.0)
+B27_GRID = (*REPERTOIRE_GRID, 4.0, 16.0, 64.0, 256.0, 1024.0, 4096.0)
+
+
+def _fit_at_c(x, y, c, tol, solver):
+    if len(np.unique(y)) == 1:
+        # Augment only this training set, after splitting original tetrads.
+        x = np.concatenate([x, -x])
+        y = np.concatenate([y, 1 - y])
+    return LogisticRegression(fit_intercept=False, C=c, max_iter=2000, tol=tol, solver=solver).fit(x, y)
+
+
+def _fit_odd_cond_logit(X_tr, y_tr, c_grid=REPERTOIRE_GRID, groups=None, tol=1e-4, solver="lbfgs"):
+    """Select C by pooled inner validation log loss, then refit on the outer training set."""
+    n = len(y_tr)
+    if n < 2:
+        raise ValueError("Inner tuning requires at least two distinct training tetrads")
+    if groups is None:
+        labels = np.arange(n) * min(3, n) // n
     else:
-        y_fit = y_tr
+        labels = np.asarray(groups)
+        if labels.shape != (n,) or len(np.unique(labels)) < 2:
+            raise ValueError("Inner tuning needs at least two distinct groups")
+    loss = np.zeros(len(c_grid))
+    for group in np.unique(labels):
+        val = labels == group
+        rms = _odd_scale_fit(X_tr[~val])
+        train, valid = X_tr[~val] / rms, X_tr[val] / rms
+        for j, c in enumerate(c_grid):
+            clf = _fit_at_c(train, y_tr[~val], c, tol, solver)
+            prob = np.clip(clf.predict_proba(valid)[:, 1], 1e-6, 1 - 1e-6)
+            loss[j] -= np.log(np.where(y_tr[val], prob, 1 - prob)).sum()
+    rms = _odd_scale_fit(X_tr)
+    return _fit_at_c(X_tr / rms, y_tr, c_grid[np.argmin(loss)], tol, solver), rms
 
-    best_c = c_grid[1]
-    best_ll = -np.inf
-    n = len(y_fit)
-    if n >= 12:
-        idx = np.arange(n)
-        for c_val in c_grid:
-            ll_sum = 0.0
-            cnt = 0
-            for fold in range(3):
-                val_mask = ((idx * 3) // n) == fold
-                tr_mask = ~val_mask
-                if len(np.unique(y_fit[tr_mask])) < 2:
-                    continue
-                clf = LogisticRegression(fit_intercept=False, C=c_val, max_iter=1000)
-                clf.fit(Xs[tr_mask], y_fit[tr_mask])
-                p = np.clip(clf.predict_proba(Xs[val_mask])[:, 1], 1e-6, 1.0 - 1e-6)
-                ll_sum += float(np.sum(y_fit[val_mask] * np.log(p) + (1 - y_fit[val_mask]) * np.log(1 - p)))
-                cnt += int(val_mask.sum())
-            if cnt > 0 and ll_sum / cnt > best_ll:
-                best_ll = ll_sum / cnt
-                best_c = c_val
 
-    clf_final = LogisticRegression(fit_intercept=False, C=best_c, max_iter=1000)
-    clf_final.fit(Xs, y_fit)
-    return clf_final, rms
+def fit_outer_training(X, y, indices, r_pairs, disjoint_mode):
+    if disjoint_mode == "peptide":
+        groups = ["|".join(sorted(r_pairs[i])) for i in indices]
+        return _fit_odd_cond_logit(X[indices], y[indices], B27_GRID, groups, tol=1e-10, solver="newton-cholesky")
+    return _fit_odd_cond_logit(X[indices], y[indices])
 
 
 def predict_odd_cond_logit(clf: LogisticRegression, rms: np.ndarray, X: np.ndarray) -> np.ndarray:
@@ -159,8 +162,8 @@ def two_way_disjoint_oof(
             rc_test, pc_test, fold_keys, r_pair_ids, p_pair_ids,
             r_cluster_map, p_cluster_map, disjoint_mode,
         )
-        clf_b, rms_b = _fit_odd_cond_logit(X_base[train_idx], Z_arr[train_idx])
-        clf_f, rms_f = _fit_odd_cond_logit(X_full[train_idx], Z_arr[train_idx])
+        clf_b, rms_b = fit_outer_training(X_base, Z_arr, train_idx, r_pair_ids, disjoint_mode)
+        clf_f, rms_f = fit_outer_training(X_full, Z_arr, train_idx, r_pair_ids, disjoint_mode)
         p_oof_b[test_idx] = predict_odd_cond_logit(clf_b, rms_b, X_base[test_idx])
         p_oof_f[test_idx] = predict_odd_cond_logit(clf_f, rms_f, X_full[test_idx])
 
@@ -228,7 +231,7 @@ def two_way_disjoint_oof(
                 rc_test, pc_test, fold_keys, r_pair_ids, p_pair_ids,
                 r_cluster_map, p_cluster_map, disjoint_mode,
             )
-            clf_pl, rms_pl = _fit_odd_cond_logit(X_plac[train_idx], Z_arr[train_idx])
+            clf_pl, rms_pl = fit_outer_training(X_plac, Z_arr, train_idx, r_pair_ids, disjoint_mode)
             p_oof_plac[test_idx] = predict_odd_cond_logit(clf_pl, rms_pl, X_plac[test_idx])
         ll_pl = np.where(Z_arr == 1, np.log2(p_oof_plac), np.log2(1.0 - p_oof_plac))
         placebo_bits = float(np.mean(ll_pl - ll_b))
@@ -247,5 +250,6 @@ def two_way_disjoint_oof(
         acc_full=acc_f,
         auc_baseline=auc_b,
         auc_full=auc_f,
+        full_predictions=p_oof_f,
         placebo_delta_bits=placebo_bits,
     )

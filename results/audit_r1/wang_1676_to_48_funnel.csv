@@ -1,4 +1,4 @@
 stage,n_tetrads,notes
-1. All discordant 19.2-family yeast library tetrads,1676,"1,676 enumerated 2x2 tetrads across 15 receptor pairs"
-2. AF3-modeled B27 corners (6 variants x 9 peptides),48,53 folded corners -> 48 complete opposite-preference tetrads
+1. All discordant 19.2-family yeast library tetrads,1676,"1,676 tetrads on 169 participating peptides from 181 discordant peptides"
+"2. AF3-modeled B27 corners (6 variants, 10 peptides)",48,53 folded corners -> 48 complete opposite-preference tetrads
 3. Distinct corners used in 48 tetrads,43,9 peptides in 5 motif clusters; 19.2C5 in 48/48 tetrads

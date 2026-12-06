@@ -1,0 +1,848 @@
+{
+  "models": [
+    {
+      "selection": "top",
+      "model": "B",
+      "bits": 0.05422376237082527,
+      "canonical_auc": 0.8034782608695652,
+      "sym_auc": 0.8016493055555555,
+      "correct": 39
+    },
+    {
+      "selection": "top",
+      "model": "seq",
+      "bits": 0.35742582827583225,
+      "canonical_auc": 1.0,
+      "sym_auc": 1.0,
+      "correct": 48
+    },
+    {
+      "selection": "top",
+      "model": "B+F",
+      "bits": 0.7153795275214015,
+      "canonical_auc": 1.0,
+      "sym_auc": 1.0,
+      "correct": 48
+    },
+    {
+      "selection": "top",
+      "model": "hydro",
+      "bits": 0.29781786108158065,
+      "canonical_auc": 1.0,
+      "sym_auc": 1.0,
+      "correct": 48
+    },
+    {
+      "selection": "top",
+      "model": "AF3",
+      "bits": -0.2450875037663028,
+      "canonical_auc": 0.7339130434782608,
+      "sym_auc": 0.7304687499999999,
+      "correct": 37
+    },
+    {
+      "selection": "mean5",
+      "model": "B",
+      "bits": 0.46390728946102816,
+      "canonical_auc": 0.9495652173913044,
+      "sym_auc": 0.9505208333333333,
+      "correct": 42
+    },
+    {
+      "selection": "mean5",
+      "model": "seq",
+      "bits": 0.35742582827583225,
+      "canonical_auc": 1.0,
+      "sym_auc": 1.0,
+      "correct": 48
+    },
+    {
+      "selection": "mean5",
+      "model": "B+F",
+      "bits": 0.4410681703994603,
+      "canonical_auc": 0.9373913043478261,
+      "sym_auc": 0.9440104166666666,
+      "correct": 43
+    },
+    {
+      "selection": "mean5",
+      "model": "hydro",
+      "bits": 0.29781786108158065,
+      "canonical_auc": 1.0,
+      "sym_auc": 1.0,
+      "correct": 48
+    },
+    {
+      "selection": "mean5",
+      "model": "AF3",
+      "bits": 0.36359317817663017,
+      "canonical_auc": 0.8973913043478261,
+      "sym_auc": 0.9010416666666667,
+      "correct": 40
+    }
+  ],
+  "gains": [
+    {
+      "selection": "top",
+      "baseline": "seq",
+      "delta": 0.3579536992455692,
+      "ci_low": 0.15579054959916713,
+      "ci_high": 0.5396442834440961,
+      "p_block": 0.015625,
+      "p_motif": 0.0625,
+      "motif_patterns": 16
+    },
+    {
+      "selection": "top",
+      "baseline": "B",
+      "delta": 0.6611557651505762,
+      "ci_low": 0.21382215166607205,
+      "ci_high": 1.3564584788712004,
+      "p_block": 0.03125,
+      "p_motif": 0.0625,
+      "motif_patterns": 16
+    },
+    {
+      "selection": "mean5",
+      "baseline": "seq",
+      "delta": 0.08364234212362802,
+      "ci_low": -0.15450176569507185,
+      "ci_high": 0.30903813450710343,
+      "p_block": 0.265625,
+      "p_motif": 0.3125,
+      "motif_patterns": 16
+    },
+    {
+      "selection": "mean5",
+      "baseline": "B",
+      "delta": -0.022839119061567954,
+      "ci_low": -0.10248910427602398,
+      "ci_high": 0.08612198797062716,
+      "p_block": 0.671875,
+      "p_motif": 0.75,
+      "motif_patterns": 16
+    }
+  ],
+  "folds": [
+    {
+      "selection": "top",
+      "model": "B",
+      "block": 0,
+      "motifs": [
+        0,
+        2
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "top",
+      "model": "B",
+      "block": 1,
+      "motifs": [
+        0,
+        4
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "top",
+      "model": "B",
+      "block": 2,
+      "motifs": [
+        1,
+        2
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "B",
+      "block": 3,
+      "motifs": [
+        1,
+        4
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "B",
+      "block": 4,
+      "motifs": [
+        2,
+        3
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "B",
+      "block": 5,
+      "motifs": [
+        3,
+        4
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "seq",
+      "block": 0,
+      "motifs": [
+        0,
+        2
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "top",
+      "model": "seq",
+      "block": 1,
+      "motifs": [
+        0,
+        4
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "top",
+      "model": "seq",
+      "block": 2,
+      "motifs": [
+        1,
+        2
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "seq",
+      "block": 3,
+      "motifs": [
+        1,
+        4
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "seq",
+      "block": 4,
+      "motifs": [
+        2,
+        3
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "seq",
+      "block": 5,
+      "motifs": [
+        3,
+        4
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "B+F",
+      "block": 0,
+      "motifs": [
+        0,
+        2
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "top",
+      "model": "B+F",
+      "block": 1,
+      "motifs": [
+        0,
+        4
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "top",
+      "model": "B+F",
+      "block": 2,
+      "motifs": [
+        1,
+        2
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "B+F",
+      "block": 3,
+      "motifs": [
+        1,
+        4
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "B+F",
+      "block": 4,
+      "motifs": [
+        2,
+        3
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "B+F",
+      "block": 5,
+      "motifs": [
+        3,
+        4
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "hydro",
+      "block": 0,
+      "motifs": [
+        0,
+        2
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "top",
+      "model": "hydro",
+      "block": 1,
+      "motifs": [
+        0,
+        4
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "top",
+      "model": "hydro",
+      "block": 2,
+      "motifs": [
+        1,
+        2
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "hydro",
+      "block": 3,
+      "motifs": [
+        1,
+        4
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "hydro",
+      "block": 4,
+      "motifs": [
+        2,
+        3
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "hydro",
+      "block": 5,
+      "motifs": [
+        3,
+        4
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "AF3",
+      "block": 0,
+      "motifs": [
+        0,
+        2
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "top",
+      "model": "AF3",
+      "block": 1,
+      "motifs": [
+        0,
+        4
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "top",
+      "model": "AF3",
+      "block": 2,
+      "motifs": [
+        1,
+        2
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "AF3",
+      "block": 3,
+      "motifs": [
+        1,
+        4
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "AF3",
+      "block": 4,
+      "motifs": [
+        2,
+        3
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "top",
+      "model": "AF3",
+      "block": 5,
+      "motifs": [
+        3,
+        4
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "B",
+      "block": 0,
+      "motifs": [
+        0,
+        2
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "mean5",
+      "model": "B",
+      "block": 1,
+      "motifs": [
+        0,
+        4
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "mean5",
+      "model": "B",
+      "block": 2,
+      "motifs": [
+        1,
+        2
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "B",
+      "block": 3,
+      "motifs": [
+        1,
+        4
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "B",
+      "block": 4,
+      "motifs": [
+        2,
+        3
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "B",
+      "block": 5,
+      "motifs": [
+        3,
+        4
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "seq",
+      "block": 0,
+      "motifs": [
+        0,
+        2
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "mean5",
+      "model": "seq",
+      "block": 1,
+      "motifs": [
+        0,
+        4
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "mean5",
+      "model": "seq",
+      "block": 2,
+      "motifs": [
+        1,
+        2
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "seq",
+      "block": 3,
+      "motifs": [
+        1,
+        4
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "seq",
+      "block": 4,
+      "motifs": [
+        2,
+        3
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "seq",
+      "block": 5,
+      "motifs": [
+        3,
+        4
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "B+F",
+      "block": 0,
+      "motifs": [
+        0,
+        2
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "mean5",
+      "model": "B+F",
+      "block": 1,
+      "motifs": [
+        0,
+        4
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "mean5",
+      "model": "B+F",
+      "block": 2,
+      "motifs": [
+        1,
+        2
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "B+F",
+      "block": 3,
+      "motifs": [
+        1,
+        4
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "B+F",
+      "block": 4,
+      "motifs": [
+        2,
+        3
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "B+F",
+      "block": 5,
+      "motifs": [
+        3,
+        4
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "hydro",
+      "block": 0,
+      "motifs": [
+        0,
+        2
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "mean5",
+      "model": "hydro",
+      "block": 1,
+      "motifs": [
+        0,
+        4
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "mean5",
+      "model": "hydro",
+      "block": 2,
+      "motifs": [
+        1,
+        2
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "hydro",
+      "block": 3,
+      "motifs": [
+        1,
+        4
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "hydro",
+      "block": 4,
+      "motifs": [
+        2,
+        3
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "hydro",
+      "block": 5,
+      "motifs": [
+        3,
+        4
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "AF3",
+      "block": 0,
+      "motifs": [
+        0,
+        2
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "mean5",
+      "model": "AF3",
+      "block": 1,
+      "motifs": [
+        0,
+        4
+      ],
+      "n_train": 11,
+      "n_test": 13,
+      "C": 0.05
+    },
+    {
+      "selection": "mean5",
+      "model": "AF3",
+      "block": 2,
+      "motifs": [
+        1,
+        2
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "AF3",
+      "block": 3,
+      "motifs": [
+        1,
+        4
+      ],
+      "n_train": 20,
+      "n_test": 4,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "AF3",
+      "block": 4,
+      "motifs": [
+        2,
+        3
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    },
+    {
+      "selection": "mean5",
+      "model": "AF3",
+      "block": 5,
+      "motifs": [
+        3,
+        4
+      ],
+      "n_train": 17,
+      "n_test": 7,
+      "C": 1.0
+    }
+  ]
+}

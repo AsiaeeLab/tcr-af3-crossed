@@ -1,0 +1,16 @@
+wt,mut,peptide_chain,other_chains_changed,A,B,C,D,E
+8EN8,8ENH,C,True,1,0,1,1,0
+8EN8,8EO8,C,True,1,0,1,2,1
+8ENH,8EO8,C,True,0,0,2,1,1
+9WC2,9WC3,E,True,2,1,0,0,1
+8YIV,8YJ2,C,True,0,0,1,0,2
+7OW5,7OW6,C,True,1,0,1,10,1
+8GOM,8GON,C,True,0,0,1,1,1
+8V4Z,8V50,C,False,0,0,2,0,0
+8V4Z,8V51,C,True,2,1,1,2,0
+8V50,8V51,C,True,2,1,1,2,0
+8GVB,8GVG,C,True,1,0,1,20,5
+8RLT,8RLU,C,True,0,0,1,5,0
+8RLT,8RLV,C,False,0,0,1,0,0
+8RLU,8RLV,C,True,0,0,2,5,0
+9PBG,9PBH,C,False,0,0,6,0,0

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 
+from src.repertoire_sensitivity import edge_deletion_r2, repertoire_check
+
 import numpy as np
 import openpyxl
 import pandas as pd
@@ -250,15 +252,17 @@ def eval_immrep23_repertoire(paths: TCR3dPaths) -> dict:
         "n_vhla_singletons": n_vhla_singletons,
         "n_distinct_tetrad_corners": int(distinct_corners),
         "score_decompositions": decomp,
+        "leave_one_edge_out": edge_deletion_r2(edges, metrics),
         "same_hla_tetrad_univariate": uni_res,
         "same_hla_tetrad_oof_af3_confidence_vs_chance": {
+            **repertoire_check(tdf, oof_eval.full_predictions),
             "n_tetrads": oof_eval.n_tetrads,
             "bits_above_chance": oof_eval.delta_geom_bits,
             "ci95_low": oof_eval.ci95_low,
             "ci95_high": oof_eval.ci95_high,
             "perm_p_value": oof_eval.perm_p_value,
             "accuracy_oof": oof_eval.acc_full,
-            "auroc_oof": oof_eval.auc_full,
+            "auroc_oof": float(roc_auc_score(z_arr, oof_eval.full_predictions)),
         },
     }
 

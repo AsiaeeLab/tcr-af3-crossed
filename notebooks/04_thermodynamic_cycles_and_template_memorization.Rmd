@@ -94,6 +94,8 @@ for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEX
     os.environ.setdefault(var, "1")
 ```
 
+> **Quantitative update, 4 December 2026.** The tables and plots use the revised estimates. The surrounding exploratory narrative records the earlier analysis. See the [quantitative remediation receipt](../../REMEDIATION_RECEIPT.md) for the interpretation of each comparison.
+
 # Executive Summary
 
 Zooming in to Tiers 3 and 4 (soluble thermodynamics, explicit-solvent dynamics, and atomic mutant coordinates) anchors short-range contacts in experimental biophysics and defines `AlphaFold 3`'s stochastic resolution floor. Across `13` single-study `ATLAS A6` `PMID 23736024` SPR 4-corner cycles (`29` folded corner complexes), epistatic coupling $\Delta\Delta\Delta G = C(\Delta G)$ correlates with `CDR3α pLDDT` ($\rho = -0.780$, BH `q = 0.041`) and `TCR CoM y` ($\rho = -0.725$), while coupling magnitude $|\Delta\Delta\Delta G|$ tracks unsigned `<3.8 Å CDR3α` contacts ($\rho(|C|, |\Delta\Delta\Delta G|) = +0.638$, `q = 0.275`); adding local geometry improves signed `LOOCV` Ridge `RMSE` from `0.842` (`B`) to `0.731` kcal/mol (`B U F`), edging out the `0.764` LOO-mean baseline by `4.3%`. In `SKEMPI-TCR` (`531` single-mutant observations across `458` unique PDB–mutation pairs), buried `COR` mutations exert `10.3`-fold larger $|\Delta\Delta G|$ (`0.944` vs `0.091` kcal/mol, obs.\ $P = 1.47 \times 10^{-22}$, PDB-cluster $P = 2.21 \times 10^{-6}$), and `39` cross-interface double mutants (`0.588` kcal/mol) double `19` within-side pairs (`0.272` kcal/mol, $P = 0.0127$). Across `DynaTPH` (`256` complexes, three `40–50 ns` replicates/complex, `38.4 µs` total), static crystal `CDR3β < 4.5 Å` pairs mirror MD contact sums ($\rho = +0.902$, `n = 197`), whereas uncrossed MD sums fail on equilibrium affinity ($\rho = -0.069$, `n = 198`)---consistent with **Proposition S1**, because the `198` affinity-bearing complexes span `195` unique edges across `173` TCRs, `132` pHLAs, and `111` components (cycle rank `1`, only one $2\times 2$ tetrad). Finally, across `22` release-date-audited `TCR3d` crystal pairs (`19` post-cutoff, `3` pre-cutoff; `15` single-residue and `7` multi-residue swaps), `9` template-OFF `WT` multi-seed comparisons turn over `58.3%` of contacts (`0.306 Å` pep, `0.738 Å` `CDR3β`) versus `14.6%` experimental crystal contact turnover (`0.303 Å` pep, `0.426 Å` `CDR3β`), while `Templates ON` pins pre-cutoff pairs (`0.098 Å`, `0.0%` turnover) and amplifies post-cutoff peptide-mutant `CDR3β` shifts (`1.669 → 1.092 Å`).
@@ -116,13 +118,13 @@ at <- p2c$atlas_4corner_af3
 
 at_loocv <- read_csv(file.path(RESULTS_ROOT, "adjudication/arm_c_atlas_4corner_loocv_preds.csv"), show_col_types = FALSE) |>
   select(TCRname, PEP_mut, TCR_mut, dddG_kcal, c_plddt_cdr3a_mean, c_n_contacts_38_a, c_n_hydrophobic_cc_45, pred_base_signed, pred_full_signed)
-show_tbl(at_loocv, caption = "Table 4.1: All 13 single-study ATLAS A6 SPR 4-corner cycles and LOOCV Ridge predictions")
+show_tbl(at_loocv, caption = "Table 4.1: Native experiment-matched ATLAS A6 SPR cycles and LOOCV Ridge predictions")
 
 at_uni <- bind_rows(lapply(names(at$univariate_correlations), function(k) {
   d <- at$univariate_correlations[[k]]
   tibble(feature = k, rho_signed = d$spearman_signed_dddg, p_signed = d$p_signed, rho_abs = d$spearman_abs_dddg, p_abs = d$p_abs)
 })) |> arrange(desc(abs(rho_signed)))
-show_tbl(head(at_uni, 14), caption = "Table 4.2: Top univariate AF3 contrasts vs. experimental A6 SPR dddG (n = 13)")
+show_tbl(head(at_uni, 14), caption = "Table 4.2: Top univariate AF3 contrasts vs. native experiment-matched A6 SPR dddG")
 
 y_obs <- at_loocv$dddG_kcal
 loo_mean_pred <- (sum(y_obs) - y_obs) / (length(y_obs) - 1)
@@ -137,7 +139,7 @@ at_model <- tibble(
 show_tbl(at_model, caption = "Table 4.3: ATLAS A6 signed & magnitude LOOCV Ridge benchmarks (LOO-mean r = -1.000 algebraic artifact)")
 
 a6_bh <- read_csv(file.path(RESULTS_ROOT, "audit_r1/a6_25features_bh_qvalues.csv"), show_col_types = FALSE)
-show_tbl(head(a6_bh, 10), caption = "Table 4.3b: Top 10 of 25 A6 structural features with Benjamini-Hochberg q-values (min q_signed = 0.0413, min q_abs = 0.2749)")
+show_tbl(head(a6_bh, 10), caption = "Table 4.3b: Top 10 of 25 A6 structural features with Benjamini-Hochberg q-values")
 ```
 
 **What do we see?**
@@ -154,13 +156,17 @@ Independent of `AF3` predictions, biophysical ground truth should concentrate fr
 dy_df = pd.read_csv(f"{r.RESULTS_ROOT}/adjudication/dynatph_crystal_vs_md.csv")
 rho_b, p_b = spearmanr(dy_df["cryst_res_pairs_45_b"], dy_df["md_contact_sum"], nan_policy="omit")
 rho_tot, p_tot = spearmanr(dy_df["cryst_res_pairs_45"], dy_df["md_contact_sum"], nan_policy="omit")
-kd_sub = dy_df.dropna(subset=["log10_kd"])
+kd_sub = dy_df.dropna(subset=["log10_kd"]).round({"log10_kd": 12, "md_contact_sum": 12})
 rho_kd, p_kd = spearmanr(kd_sub["md_contact_sum"], kd_sub["log10_kd"])
 dy_check = pd.DataFrame([
     {"comparison": "Crystal CDR3b res pairs (<4.5 A) vs. MD contact sum", "n": len(dy_df), "spearman_rho": float(rho_b), "p_value": float(p_b)},
     {"comparison": "Crystal total res pairs (<4.5 A) vs. MD contact sum", "n": len(dy_df), "spearman_rho": float(rho_tot), "p_value": float(p_tot)},
     {"comparison": "Uncrossed MD contact sum vs. log10(Kd) on crystal subset", "n": len(kd_sub), "spearman_rho": float(rho_kd), "p_value": float(p_kd)},
 ])
+for column in ["cryst_contacts_45", "cryst_res_pairs_45_b", "cryst_res_pairs_45"]:
+    rho, p = spearmanr(kd_sub[column], kd_sub["log10_kd"])
+    dy_check.loc[len(dy_check)] = [column + " vs. log10(Kd)", len(kd_sub), rho, p]
+
 ```
 
 ```{r show-skempi-dynatph}
@@ -173,6 +179,7 @@ bio_ctrl <- tibble(
     "SKEMPI-TCR Core (COR, n=232) vs. Surface (SUR, n=64)",
     "SKEMPI-TCR Support (SUP, n=78) / Rim (n=116) / Int (n=41)",
     "SKEMPI-TCR 2-mut cross-interface (n=39) vs. within-side (n=19)",
+    "SKEMPI-TCR study, method, temperature and WT Kd matched",
     "DynaTPH CDR3b crystal vs. MD contact sum (n=197)",
     "DynaTPH uncrossed MD contact sum vs. log10(Kd) (n=198)",
     "DynaTPH contact frequency spectrum (36,949 rows)"
@@ -181,11 +188,12 @@ bio_ctrl <- tibble(
     sprintf("Median |ddG|: COR = %.3f vs SUR = %.3f kcal/mol (%.1fx ratio)", sk$cor_median_abs_ddg, sk$sur_median_abs_ddg, sk$cor_median_abs_ddg / sk$sur_median_abs_ddg),
     sprintf("Median |ddG|: SUP = %.3f, RIM = %.3f, INT = %.3f kcal/mol", sk$sup_median_abs_ddg, sk$rim_median_abs_ddg, sk$int_median_abs_ddg),
     sprintf("Median |dddG|: Cross = %.3f vs Within = %.3f kcal/mol", sk$cross_2mut_median_abs_dddg, sk$within_2mut_median_abs_dddg),
+    sprintf("Cross %.3f (n=%d), within %.3f (n=%d)", sk$matched$cross_median, sk$matched$cross_n, sk$matched$within_median, sk$matched$within_n),
     sprintf("Spearman rho = %+.3f (total pairs rho = %+.3f)", dc$spearman_cryst_res45_b_vs_md_sum, dc$spearman_cryst_res45_vs_md_sum),
     sprintf("Spearman rho = %.3f (all n=198); %.3f on matched n=179", dy$spearman_md_contact_sum_vs_log10kd, dc$spearman_md_sum_vs_log10kd),
-    sprintf("Persistent (>=0.5) = %.2f%%; transient (0.1–0.5) = %.2f%%", 100 * dy$high_persistence_frac_ge_05, 100 * dy$transient_frac_01_to_05)
+    sprintf("Mean occupancy (>=0.5) = %.2f%%; mean occupancy [0.1, 0.5) = %.2f%%", 100 * dy$high_persistence_frac_ge_05, 100 * dy$transient_frac_01_to_05)
   ),
-  P_value = c(sk$cor_vs_sur_mannwhitney_p, NA_real_, sk$cross_vs_within_mannwhitney_p, dc$p_cryst_res45_b_vs_md_sum, dy$p_md_contact_sum_vs_log10kd, NA_real_)
+  P_value = c(sk$cor_vs_sur_mannwhitney_p, NA_real_, sk$cross_vs_within_mannwhitney_p, sk$matched$p, dc$p_cryst_res45_b_vs_md_sum, dy$p_md_contact_sum_vs_log10kd, NA_real_)
 )
 show_tbl(bio_ctrl, caption = "Table 4.4: SKEMPI-TCR burial gradients & 2-mutant cross coupling alongside DynaTPH MD controls")
 show_tbl(py$dy_check, caption = "Table 4.5: Direct Python re-verification of DynaTPH crystal vs. MD and marginal Kd correlations")
@@ -248,7 +256,7 @@ pA <- ggplot(at_loocv, aes(x = c_plddt_cdr3a_mean, y = dddG_kcal)) +
   geom_vline(xintercept = 0, linetype = "dashed", color = GRAY) +
   geom_smooth(method = "lm", se = FALSE, color = ORANGE, linewidth = 0.8) +
   geom_point(size = 2.6, color = NAVY) +
-  labs(title = "ATLAS A6: CDR3a pLDDT vs dddG (n = 13)", x = "C(CDR3a pLDDT)", y = "SPR dddG (kcal/mol)")
+  labs(title = sprintf("A6 experiment-matched cycles (n = %d)", at$n_cycles_evaluated), x = "C(CDR3a pLDDT)", y = "SPR dddG (kcal/mol)")
 
 dy_csv <- read_csv(file.path(RESULTS_ROOT, "adjudication/dynatph_crystal_vs_md.csv"), show_col_types = FALSE)
 pB <- ggplot(dy_csv, aes(x = cryst_res_pairs_45_b, y = md_contact_sum, color = log10_kd)) +

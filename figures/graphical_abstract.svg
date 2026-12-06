@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-11-20T12:04:59.740147</dc:date>
+    <dc:date>2026-12-05T00:19:27.243544</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -1438,16 +1438,16 @@ z
    </g>
    <g id="patch_148">
     <path d="M 89 237.8 
-L 131.446328 237.8 
-L 131.446328 242.2 
+L 131.452296 237.8 
+L 131.452296 242.2 
 L 89 242.2 
 z
 " clip-path="url(#p346d874fff)" style="fill: #1d4e89"/>
    </g>
    <g id="patch_149">
     <path d="M 252 223.8 
-L 274.540799 223.8 
-L 274.540799 228.2 
+L 272.883681 223.8 
+L 272.883681 228.2 
 L 252 228.2 
 z
 " clip-path="url(#p346d874fff)" style="fill: #64748b"/>
@@ -1724,7 +1724,7 @@ L 208 269
     <text style="font-size: 7.05px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #475569" x="17" y="169.945359" transform="rotate(-0 17 169.945359)">IMMREP23 · 1,635 tetrads</text>
    </g>
    <g id="text_19">
-    <text style="font-size: 7.05px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #475569" x="188" y="169.945359" transform="rotate(-0 188 169.945359)">Wang–Garcia B27</text>
+    <text style="font-size: 7.05px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #475569" x="188" y="169.945359" transform="rotate(-0 188 169.945359)">Wang–Garcia B27 · top ranked</text>
    </g>
    <g id="patch_151">
     <path d="M 247 186.2 
@@ -1839,10 +1839,10 @@ z
     <text style="font-weight: 600; font-size: 7.55px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #1d4e89" x="166" y="242.083328" transform="rotate(-0 166 242.083328)">0.903</text>
    </g>
    <g id="text_27">
-    <text style="font-size: 6.85px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #223347" x="188" y="227.890172" transform="rotate(-0 188 227.890172)">ipTM</text>
+    <text style="font-size: 6.85px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #223347" x="188" y="227.890172" transform="rotate(-0 188 227.890172)">Interface ipTM</text>
    </g>
    <g id="text_28">
-    <text style="font-weight: 600; font-size: 7.35px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #64748b" x="325.5" y="228.028141" transform="rotate(-0 325.5 228.028141)">0.490</text>
+    <text style="font-weight: 600; font-size: 7.35px; font-family: 'DejaVu Sans'; text-anchor: end; fill: #64748b" x="325.5" y="228.028141" transform="rotate(-0 325.5 228.028141)">0.454</text>
    </g>
    <g id="text_29">
     <text style="font-size: 6.85px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #223347" x="188" y="241.890172" transform="rotate(-0 188 241.890172)">Model + contacts</text>
@@ -1854,10 +1854,10 @@ z
     <text style="font-size: 6.8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #475569" x="314" y="217.876375" transform="rotate(-0 314 217.876375)">AUROC</text>
    </g>
    <g id="text_32">
-    <text style="font-size: 6.8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #475569" x="357" y="217.876375" transform="rotate(-0 357 217.876375)">Geometry gain</text>
+    <text style="font-size: 6.8px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #475569" x="357" y="217.876375" transform="rotate(-0 357 217.876375)">vs. sequence</text>
    </g>
    <g id="text_33">
-    <text style="font-weight: 700; font-size: 8.35px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #c85a17" x="357" y="230.304078" transform="rotate(-0 357 230.304078)">+0.661</text>
+    <text style="font-weight: 700; font-size: 8.35px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #c85a17" x="357" y="230.304078" transform="rotate(-0 357 230.304078)">+0.012</text>
    </g>
    <g id="text_34">
     <text style="font-size: 6.55px; font-family: 'DejaVu Sans'; text-anchor: middle; fill: #475569" x="357" y="241.807391" transform="rotate(-0 357 241.807391)">bits/tetrad</text>
@@ -1866,7 +1866,7 @@ z
     <text style="font-weight: 700; font-size: 7.1px; font-family: 'DejaVu Sans'; text-anchor: start; fill: #223347" x="48" y="260.431422" transform="rotate(-0 48 260.431422)">ATLAS A6 · SPR coupling</text>
    </g>
    <g id="text_36">
-    <!-- CDR3α pLDDT    $\rho = −0.780$ -->
+    <!-- CDR3α pLDDT    $\rho = −0.573$ -->
     <g style="fill: #223347" transform="translate(48 271.931039)">
      <text>
       <tspan x="0" y="-0.796875" style="font-size: 7.05px; font-family: 'DejaVu Sans'; fill: #223347">C</tspan>
@@ -1888,9 +1888,9 @@ z
       <tspan x="71.770508" y="-0.796875" style="font-size: 7.05px; font-family: 'DejaVu Sans'; fill: #223347">−</tspan>
       <tspan x="77.635742" y="-0.796875" style="font-size: 7.05px; font-family: 'DejaVu Sans'; fill: #223347">0</tspan>
       <tspan x="82.089355" y="-0.796875" style="font-size: 7.05px; font-family: 'DejaVu Sans'; fill: #223347">.</tspan>
-      <tspan x="83.814453" y="-0.796875" style="font-size: 7.05px; font-family: 'DejaVu Sans'; fill: #223347">7</tspan>
-      <tspan x="88.268066" y="-0.796875" style="font-size: 7.05px; font-family: 'DejaVu Sans'; fill: #223347">8</tspan>
-      <tspan x="92.72168" y="-0.796875" style="font-size: 7.05px; font-family: 'DejaVu Sans'; fill: #223347">0</tspan>
+      <tspan x="84.314453" y="-0.796875" style="font-size: 7.05px; font-family: 'DejaVu Sans'; fill: #223347">5</tspan>
+      <tspan x="88.268066" y="-0.796875" style="font-size: 7.05px; font-family: 'DejaVu Sans'; fill: #223347">7</tspan>
+      <tspan x="92.72168" y="-0.796875" style="font-size: 7.05px; font-family: 'DejaVu Sans'; fill: #223347">3</tspan>
       <tspan x="58.734375" y="-0.796875" style="font-style: oblique; font-size: 7.05px; font-family: 'DejaVu Sans'; fill: #223347">ρ</tspan>
      </text>
     </g>
@@ -2066,8 +2066,8 @@ z
    </g>
    <g id="patch_173">
     <path d="M 140 353.2 
-L 145.5651 353.2 
-L 145.5651 356.1 
+L 145.565657 353.2 
+L 145.565657 356.1 
 L 140 356.1 
 z
 " clip-path="url(#pc33a1d72f0)" style="fill: #475569"/>
@@ -2245,7 +2245,7 @@ L 344 376
    </g>
    <g id="line2d_55">
     <path d="M 284 376 
-L 294.966667 376 
+L 294.965303 376 
 " clip-path="url(#pc33a1d72f0)" style="fill: none; stroke: #475569; stroke-width: 1.8; stroke-linecap: round"/>
    </g>
    <g id="line2d_56">
@@ -2263,7 +2263,7 @@ z
 " style="stroke: #475569; stroke-width: 0.9"/>
     </defs>
     <g clip-path="url(#pc33a1d72f0)">
-     <use xlink:href="#m4fc8a824e0" x="294.966667" y="376" style="fill: #475569; stroke: #475569; stroke-width: 0.9"/>
+     <use xlink:href="#m4fc8a824e0" x="294.965303" y="376" style="fill: #475569; stroke: #475569; stroke-width: 0.9"/>
     </g>
    </g>
    <g id="text_39">

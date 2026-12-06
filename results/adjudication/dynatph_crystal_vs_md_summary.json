@@ -9,10 +9,14 @@
   "p_cryst_atom45_vs_md_sum": 0.09618020634813827,
   "spearman_cryst_res45_vs_md_persistent_n05": 0.3911902162394522,
   "p_cryst_res45_vs_md_persistent_n05": 1.3172552064751038e-08,
-  "spearman_cryst_atom45_vs_log10kd": -0.14799091449825935,
-  "p_cryst_atom45_vs_log10kd": 0.04804027190373439,
-  "spearman_md_sum_vs_log10kd": -0.09936998286073517,
-  "p_md_sum_vs_log10kd": 0.18568785237038912,
-  "spearman_md_tcr_total_vs_log10kd": -0.14859258852653523,
-  "p_md_tcr_total_vs_log10kd": 0.04712889282836036
+  "spearman_cryst_atom45_vs_log10kd": -0.14808044975148996,
+  "p_cryst_atom45_vs_log10kd": 0.04790372659760868,
+  "spearman_md_sum_vs_log10kd": -0.0993940972824861,
+  "p_md_sum_vs_log10kd": 0.1855806020133224,
+  "spearman_md_tcr_total_vs_log10kd": -0.14854975790474373,
+  "p_md_tcr_total_vs_log10kd": 0.04719328982645469,
+  "spearman_cryst_res45_b_vs_log10kd": -0.15596225239539713,
+  "p_cryst_res45_b_vs_log10kd": 0.037088451937543475,
+  "spearman_cryst_res45_vs_log10kd": -0.25657109349791285,
+  "p_cryst_res45_vs_log10kd": 0.000526582995858226
 }

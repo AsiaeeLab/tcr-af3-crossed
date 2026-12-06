@@ -1,0 +1,34 @@
+{
+  "n_outer": 279,
+  "outer_corner_overlap": 0,
+  "inner_overlap": 279,
+  "reused_across_test": 527,
+  "unique_corners": 549,
+  "feature_rank": 10,
+  "iptm_correlation": 0.9971384223440303,
+  "peptide_pairs": 28,
+  "all10": {
+    "bits": 0.44058090595484645,
+    "correct": 1378,
+    "auc": 0.9032403465718436,
+    "sym": 0.9133537206931703
+  },
+  "no_extremes": {
+    "bits": 0.4464123224382541,
+    "correct": 1378,
+    "auc": 0.9060324535483548,
+    "sym": 0.91527125475783
+  },
+  "hla_inner": {
+    "bits": 0.47220908494036407,
+    "correct": 1389,
+    "auc": 0.909046355057273,
+    "sym": 0.9206434175948526
+  },
+  "archived_no_extremes": {
+    "bits": 0.44097247885820867,
+    "correct": 1368,
+    "auc": 0.9033673418283025,
+    "sym": 0.9125614192595086
+  }
+}
