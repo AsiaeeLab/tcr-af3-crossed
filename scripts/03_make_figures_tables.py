@@ -1,77 +1,103 @@
 #!/usr/bin/env python3
-"""Export sanitized figure JSONs, render Figures 1-5 + Graphical Abstract, and compile MASTER_RESULTS_SUMMARY.md."""
+"""Render the v2 publication figures and summarize the estimates used in the paper."""
 
 from __future__ import annotations
 
 import argparse
-import json
+from dataclasses import replace
 import os
-import sys
 from pathlib import Path
+import shutil
+import sys
+from tempfile import TemporaryDirectory
 
-os.environ.setdefault("OMP_NUM_THREADS", "1")
-os.environ.setdefault("MKL_NUM_THREADS", "1")
-os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+for variable in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+    os.environ[variable] = "1"
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from src.config import TCR3dPaths, get_paths
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from src import plot_figures_v2, verify_v2_manuscript
+from src.config import get_paths
 from src.export_figures import export_figure_data
-from src.plot_figures import render_all_figures
 
 
-def write_master_summary(paths: TCR3dPaths) -> Path:
-    p0 = json.loads((paths.stage0_dir / "stage0_summary.json").read_text())
-    p1 = json.loads((paths.stage1_dir / "stage1_repertoire_summary.json").read_text())
-    p3 = json.loads((paths.stage3_dir / "stage3_adjudication_summary.json").read_text())
-    b1 = p3["pillar2_arm_b1_wang_yeast"]
-    p2c = p3["pillar2_arm_c_atlas_skempi_dynatph"]
-    at = p2c["atlas_4corner_af3"]
-    sk = p2c["skempi_energetic_controls"]
-    dy = p2c["dynatph_summary"]
-    dc = p2c["dynatph_crystal_comparison"]
-    onoff = p3["pillar3_templates_on_off"]
-
-    post_pep = onoff["strata"]["peptide_mutant_both_post"]
-    repertoire = p1["immrep23"]["same_hla_tetrad_oof_af3_confidence_vs_chance"]
-    sensitivity = b1["sample_sensitivity"]
-    seq_gain = {r["selection"]: r for r in sensitivity["gains"] if r["baseline"] == "seq"}
+def write_master_summary(results_dir, metrics):
+    reader = verify_v2_manuscript.Results(results_dir / "v2")
+    rows = reader.csv("tier2_trap_a0201_summary").query(
+        "feature == 'negative_mean_pae' and selection == 'top' and subset == 'all'"
+    )
+    counts = rows.groupby("design").n.first().to_dict()
+    trap = (f"{int(counts.get('corner', 0))} corners, {int(counts.get('receptor', 0))} paired"
+            f" receptors and {int(counts.get('tetrad', 0))} crossed tetrads.")
+    if "tetrad" in counts:
+        row = rows[rows.design == "tetrad"].iloc[0]
+        trap += (f" Top-ranked −PAE symmetrized AUROC {row.sym_auroc:.3f}"
+                 f" (95% CI {row.sym_auroc_two_way_lo:.3f}–{row.sym_auroc_two_way_hi:.3f}).")
     lines = [
-        "# Master Quantitative Summary",
+        "# Crossed comparisons reveal the strengths and limits of AlphaFold 3 for T-cell receptor specificity",
         "",
-        "| Module | Primary Scope | Verified Output |",
-        "|---|---|---|",
-        f"| **Repertoire Cycle Ranks** | IMMREP23 (`m={p0['repertoire_graphs']['immrep23_tested_graph']['m']}`) vs Woods-Altin | Tested cycle rank = `{p0['repertoire_graphs']['immrep23_tested_graph']['cycle_rank']}`, Same-HLA tetrads = `{p0['repertoire_graphs']['immrep23_same_hla_tetrads']}` |",
-        f"| **Repertoire discrimination** | IMMREP23 {repertoire['n_tetrads']} same-HLA tetrads | Canonical/symmetrized AUROC {repertoire['auroc_oof_canonical']:.5f}/{repertoire['auroc_oof_symmetrized']:.5f}, {repertoire['bits_above_chance']:+.5f} bits, five-HLA exact P = {repertoire['p_hla_exact']:.5f} |",
-        f"| **Wang–Garcia B27** | {b1['n_tetrads']} tetrads, six motif-pair blocks | Full minus sequence, top {seq_gain['top']['delta']:+.5f} bits (exact P = {seq_gain['top']['p_block']:.5f}), five-sample mean {seq_gain['mean5']['delta']:+.5f} bits (exact P = {seq_gain['mean5']['p_block']:.4f}) |",
-        f"| **ATLAS A6 SPR** | {at['n_cycles_evaluated']} native cycles | LOOCV RMSE {at['loocv_signed_rmse_full']:.3f} full, {at['loocv_signed_rmse_mean_only']:.3f} training mean (kcal/mol) |",
-        f"| **SKEMPI-TCR** | `{sk['single_obs_n']}` single (`{sk['single_unique_pdb_mut_n']}` uniq.) + `{sk['cross_2mut_n']}` cross cycles | Core/Surface = `{sk['cor_median_abs_ddg']/sk['sur_median_abs_ddg']:.1f}x`, matched cross vs within $P = {sk['matched']['p']:.4f}$ |",
-        f"| **DynaTPH MD** | `{dc['n_matched_crystals']}` crystals vs MD sum (`{dy['n_contact_rows']}` contacts) | CDR3b crystal vs MD $\\rho = {dc['spearman_cryst_res45_b_vs_md_sum']:+.3f}$, Uncrossed MD vs $\\log K_d$ $\\rho = {dy['spearman_md_contact_sum_vs_log10kd']:.3f}$ |",
-        f"| **Templates ON vs OFF** | {onoff['n_paired_on_off_evaluated']} pairs, including {post_pep['n_pairs']} post-cutoff peptide pairs | CDR3β median {post_pep['on_cdr3b_shift_med']:.3f}/{post_pep['off_cdr3b_shift_med']:.3f} Å ON/OFF. Paired P = {post_pep['wilcoxon_p_cdr3b_on_vs_off']:.4f} for CDR3β and {post_pep['wilcoxon_p_turnover_on_vs_off']:.4f} for turnover |",
+        "| Analysis | Result |",
+        "|---|---|",
+        "| Repertoire | {discordant:,} same-HLA discordant tetrads. IMMREP23 corner-preserving refit P = {refit_p:.4f}. |",
+        "| Functional CD69 | Two-way seq+global3 gain over seq3, {wang_bits:+.3f} bits in Wang and {yang_bits:+.3f} in Yang. |",
+        "| Yeast | {yeast_n:,} tetrads. Motif-holdout AUROC, {yeast_motif_seq:.3f} for seq3 and {yeast_motif_F:.3f} for seq+F. |",
+        f"| HLA-A*02:01 T-RAP | {trap} |",
+        "| Solution energetics | {cycle_n} cycles. System-holdout RMSE, {rmse_system_top_training_mean:.3f} for the training mean and {rmse_system_top_seq_local:.3f} kcal/mol for seq+local. |",
+        "| Paired coordinates | {paired_n} pairs. Templates-OFF crystal and AF3 shifts minus their own wild-type shams, {paired_cryst:+.3f} and {paired_af3:+.3f} Å. |",
+        "| Coordinate audits | {imgt_n} PDBs with IMGT alignments and {six_n} common PDBs across {predictors} predictors. |",
         "",
     ]
-    out_md = paths.results_dir / "MASTER_RESULTS_SUMMARY.md"
-    out_md.write_text("\n".join(lines))
-    return out_md
-
-
-def main() -> None:
-    ap = argparse.ArgumentParser(description="Export sanitized figure payloads and render Figures 1-5 + Graphical Abstract.")
-    ap.add_argument("--data-dir", default=None)
-    ap.add_argument("--processed-dir", default=None)
-    ap.add_argument("--results-dir", default=None)
-    ap.add_argument("--figures-dir", default=None)
-    args = ap.parse_args()
-
-    paths = get_paths(
-        data_dir=args.data_dir,
-        processed_dir=args.processed_dir,
-        results_dir=args.results_dir,
-        figures_dir=args.figures_dir,
+    (results_dir / "MASTER_RESULTS_SUMMARY.md").write_text(
+        "\n".join(line.format(**metrics) for line in lines), encoding="utf-8"
     )
-    export_figure_data(paths)
-    written = render_all_figures(paths)
-    summary_md = write_master_summary(paths)
-    print(f"Rendered {len(written)} figure artifacts into {paths.figures_dir} and wrote {summary_md}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for option in ("data-dir", "processed-dir", "results-dir", "figures-dir"):
+        parser.add_argument("--" + option)
+    parser.add_argument("--skip-manuscript-check", action="store_true",
+                        help="Publish figures and numerical summary while the manuscript is being revised.")
+    args = parser.parse_args()
+    paths = get_paths(data_dir=args.data_dir, processed_dir=args.processed_dir,
+                      results_dir=args.results_dir, figures_dir=args.figures_dir)
+    # An external raw-data cache can accompany the curated tables in the deposit.
+    if not args.processed_dir and not os.environ.get("PROCESSED_DIR"):
+        if not (paths.stage0_dir / "stage0_summary.json").is_file():
+            paths = replace(paths, processed_dir=ROOT / "data" / "processed")
+    paper = ROOT.parent / "paper"
+    results = paths.results_dir / "v2"
+    reader = verify_v2_manuscript.Results(results)
+    metrics = {}
+    for section in (verify_v2_manuscript.repertoire, verify_v2_manuscript.panels,
+                    verify_v2_manuscript.cycles, verify_v2_manuscript.structures):
+        metrics.update(section(reader))
+    if (paper / "main.tex").is_file() and not args.skip_manuscript_check:
+        checked = verify_v2_manuscript.verify(results, paper)
+        print(f"Verified {checked} manuscript estimates.")
+
+    # The published renderer looks up icons and the historical MD scatter under
+    # one root. Supply both inputs there, including a caller-selected results tree.
+    with TemporaryDirectory() as folder:
+        stage = Path(folder)
+        (stage / "assets").symlink_to(ROOT / "assets", target_is_directory=True)
+        (stage / "results").symlink_to(paths.results_dir, target_is_directory=True)
+        output = stage / "figures"
+        export_figure_data(replace(paths, figures_dir=output))
+        plot_figures_v2.ROOT = stage
+        plot_figures_v2.RESULTS = results
+        plot_figures_v2.FIGURES = output
+        plot_figures_v2.main()
+
+        destinations = {paths.figures_dir}
+        if (paper / "figures").is_dir():
+            destinations.add((paper / "figures").resolve())
+        for directory in destinations:
+            directory.mkdir(parents=True, exist_ok=True)
+            for artifact in output.iterdir():
+                shutil.copyfile(artifact, directory / artifact.name)
+    write_master_summary(paths.results_dir, metrics)
 
 
 if __name__ == "__main__":

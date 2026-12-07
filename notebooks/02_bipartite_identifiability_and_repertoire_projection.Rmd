@@ -1,309 +1,208 @@
 ---
-title: "Crossed Comparisons Report 02: Bipartite Cycle-Space Identifiability & Repertoire Projection"
-subtitle: "Theorem 1 Nullspace Proofs, Woods–Altin LSQR Residualization, V-prefix x HLA Confounding, and 1,635 Same-HLA IMMREP23 Swaps"
-author: "Amir Asiaee"
-date: "`r format(Sys.Date(), '%B %d, %Y')`"
+title: "Crossed comparisons reveal the strengths and limits of AlphaFold 3 for T-cell receptor specificity"
+subtitle: "02 · Bipartite identifiability and repertoire projection"
+author: "Amir Asiaee, Kuniko Hunter, Simon A. Mallal, Elizabeth J. Phillips, and David A. Ostrov"
 output:
   html_document:
+    self_contained: true
     theme: flatly
     toc: true
-    toc_float:
-      collapsed: false
-    toc_depth: 3
-    number_sections: true
-    code_folding: show
-    self_contained: true
-    fig_width: 11
-    fig_height: 5.2
-    df_print: kable
+    toc_float: true
+    toc_depth: 2
+    code_folding: hide
+    mathjax: null
+    pandoc_args: ["--mathml"]
 ---
 
 ```{r setup, include=FALSE}
-Sys.setenv(RETICULATE_PYTHON = "/usr/bin/python3")
-knitr::opts_chunk$set(
-  echo = TRUE, message = FALSE, warning = FALSE,
-  fig.align = "center", dev = "png", dpi = 150
-)
-
-suppressPackageStartupMessages({
-  library(reticulate)
-  library(readr)
-  library(dplyr)
-  library(tidyr)
-  library(ggplot2)
-  library(patchwork)
-  library(scales)
-  library(jsonlite)
-  library(kableExtra)
-})
-
-NAVY   <- "#1B4F72"
-ORANGE <- "#E67E22"
-LBLUE  <- "#85C1E9"
-TEAL   <- "#0F766E"
-GRAY   <- "#7F8C8D"
-
-theme_report <- function(base_size = 11.5) {
-  theme_minimal(base_size = base_size) +
-    theme(
-      plot.title       = element_text(face = "bold", size = base_size + 1),
-      axis.title       = element_text(size = base_size - 1),
-      axis.text        = element_text(size = base_size - 2, color = "grey20"),
-      panel.grid.minor = element_blank(),
-      panel.grid.major = element_line(color = "grey90", linewidth = 0.3),
-      legend.position  = "bottom",
-      legend.title     = element_text(size = base_size - 2),
-      legend.text      = element_text(size = base_size - 2),
-      plot.tag         = element_text(face = "bold", size = base_size + 1)
-    )
-}
-theme_set(theme_report())
-
-tagged <- function(p) {
-  p + plot_annotation(tag_levels = "A", tag_suffix = ".") &
-    theme(plot.tag = element_text(face = "bold", size = 13))
-}
-
-show_tbl <- function(x, caption = NULL, digits = 3, ...) {
-  kbl(x, caption = caption, digits = digits, booktabs = TRUE, ...) |>
-    kable_styling(bootstrap_options = c("striped", "hover", "condensed"),
-                  full_width = FALSE, position = "left")
-}
-
-resolve_first <- function(...) {
-  for (p in c(...)) {
-    if (nzchar(p) && dir.exists(p)) return(normalizePath(p, mustWork = FALSE))
-  }
-  normalizePath(c(...)[length(c(...))], mustWork = FALSE)
-}
-
-DATA_ROOT      <- resolve_first(Sys.getenv("DATA_CACHE"), Sys.getenv("DATA_DIR"), "../data", "../../data")
-PROCESSED_ROOT <- resolve_first(Sys.getenv("PROCESSED_DIR"), file.path(DATA_ROOT, "processed"), "../data/processed", "../../data/processed")
-RESULTS_ROOT   <- resolve_first(Sys.getenv("RESULTS_DIR"), "../results", "../../results")
-FIGURES_ROOT   <- resolve_first(Sys.getenv("FIGURES_DIR"), "../figures", "../../figures")
+Sys.setenv(RETICULATE_PYTHON = Sys.getenv("RETICULATE_PYTHON", unset = Sys.which("python3")))
+Sys.setenv(OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+source("walkthrough.R", local = TRUE)
 ```
 
-```{python py-init, include=FALSE}
-import os
-from pathlib import Path
+[Index](00_index.html) · [01 · Cohorts](01_data_loading_and_bipartite_graph_qc.html) · [03 · Swaps](03_interface_geometry_on_crossed_loop_swaps.html) · [04 · Energetics and coordinates](04_thermodynamic_cycles_and_template_memorization.html) · [Unified walkthrough](eda_walkthrough.html)
+
+# What can a repertoire graph identify? {#projection}
+
+**Rationale / Thought.** A high confidence score can follow a receptor or a peptide wherever it appears. We need a comparison in which both partners occur on both sides. With two receptors and two peptides presented by the same HLA, take the diagonal sum minus the off-diagonal sum. A receptor offset appears once with each sign, as does each ligand offset. The fixed-HLA germline contribution also cancels. This is Corollary S1 on the declared score scale.
+
+```{r rank-and-cancellation}
+qc <- step_read(1)
+# Rows are (r1,p1), (r1,p2), (r2,p1), (r2,p2). Columns mark each partner.
+A <- cbind(r1 = c(1,1,0,0), r2 = c(0,0,1,1), p1 = c(1,0,1,0), p2 = c(0,1,0,1))
+contrast <- c(1, -1, -1, 1)
+stopifnot(all(crossprod(contrast, A) == 0), qr(A)$rank == 3,
+          nrow(A) - qr(A)$rank == 1, qr(A[-1, ])$rank == 3)
+tbl(data.frame(A, weight = contrast), "One independent contrast in four tested edges")
+```
+
+**What do we see?** The complete square has one contrast after fitting the margins. Removing one corner leaves three observations and three independent main-effect directions. In a graph with $m$ edges, $v$ vertices and $c$ components, the corresponding dimension is $m-v+c$ (Proposition S1).
+
+The same rank identity applies to longer cycles. I check it with a singular-value decomposition on four small graphs and verify symbolically that a fixed-HLA square eliminates both marginal and germline–HLA terms.
+
+```{python projection-proof}
 import numpy as np
-import pandas as pd
-
-for var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
-    os.environ.setdefault(var, "1")
-```
-
-> **Quantitative update, 4 December 2026.** The tables and plots use the revised estimates. The surrounding exploratory narrative records the earlier analysis. See the [quantitative remediation receipt](../../REMEDIATION_RECEIPT.md) for the interpretation of each comparison.
-
-# Executive Summary
-
-Linear-algebraic verification (`SymPy` + `SVD` projector checks) confirms **Proposition S1** and **Corollary S1** identically under the four-component structural decomposition $s_{rp} = a_r + b_p + \phi_{g(r),h(p)} + \tau_{rp}$: uncrossed cognate stars carry zero cycle dimension ($c_{\mathrm{rank}}(G) = 0$), whereas crossed graphs yield $c_{\mathrm{rank}}(G) = m - v + c$ (`1` for $\mathcal{K}_{2,2}$, `12` for $\mathcal{K}_{5,4}$, `1` for $\mathcal{C}_6$ with zero 4-cycles), and orthogonal projection $\Pi_{\mathrm{cyc}} = I_m - U_k U_k^{\top}$ ($k = v - c$) erases random receptor and ligand main effects to machine zero. Across `Woods–Altin`, additive main effects absorb `42.0%`–`45.8%` of `-ipAE` variance (`36.5%` for `CRESTA ipTM`) while predicting pairing near chance (`0.527`–`0.568` AUROC); projecting onto the cycle subspace lifts `CRESTA` AUROC (`0.764 → 0.777`) and `SuppTable3` (`0.743 → 0.768`, `AP 0.324 → 0.414`) while lowering `IEDB` precision (`AP 0.138 → 0.068`). Inside `IMMREP23` (`3,484` edges), joint categorical `prefix × HLA` groups (`1,455` categories, `759` singletons) absorb `48.7%`–`71.3%` in-sample variance (`11.9%`–`50.8%` adjusted; `-0.4%`–`35.5%` non-singleton OOF). Yet across `1,635` same-HLA swaps (`549` corners), global `pDockQ2` reaches `85.7%` accuracy (`0.911` canonical / `0.921` sym.\ AUROC), `ipTM` reaches `83.3%` (`0.907` sym.\ AUROC---the like-for-like benchmark against Report 03), and the `10`-feature (`8`-family) vertex-disjoint cross-fit model achieves `0.903` canonical / `0.913` symmetrized OOF AUROC (`84.2%`, `+0.440` bits/tetrad, `95% CI [0.357, 0.515]`, $P = 0.001$).
-
-# Navigation
-
-- **Previous Report:** [01_data_loading_and_bipartite_graph_qc.html](01_data_loading_and_bipartite_graph_qc.html)
-- **Master Index:** [00_index.html](00_index.html)
-- **Next Report:** [03_interface_geometry_on_crossed_loop_swaps.html](03_interface_geometry_on_crossed_loop_swaps.html)
-
-# Proposition S1: Algebraic Cancellation & Cycle-Space Projection Proof
-
-### Rationale
-
-Before fitting large-scale repertoire regressions, I verify **Proposition S1** and **Corollary S1** mathematically in Python (`SymPy` + `NumPy` linear algebra) across four canonical bipartite structures: (`1`) an uncrossed `6`-edge cognate forest (`c = 2` components, zero cycles), (`2`) a minimal $\mathcal{K}_{2,2}$ crossed tetrad ($4$ edges, $4$ vertices, $1$ component), (`3`) a densely crossed $\mathcal{K}_{5,4}$ sub-repertoire ($20$ edges, $9$ vertices), and (`4`) a six-edge cycle $\mathcal{C}_6$ (cycle rank `1`, zero 4-cycles), confirming exact rank $k = v - c$, cycle dimension $c_{\mathrm{rank}}(G) = m - v + c$, additive invariance ($C(a_r + b_p) \equiv 0$), and projector idempotence ($\Pi_{\mathrm{cyc}}^2 = \Pi_{\mathrm{cyc}}$).
-
-```{python thm1-sympy-svd}
 import sympy as sp
 
-# Symbolic cancellation on a K_{2,2} crossed tetrad
-a1, a2, b1, b2, tau11, tau12, tau21, tau22 = sp.symbols("a1 a2 b1 b2 tau11 tau12 tau21 tau22", real=True)
-s11, s12, s21, s22 = a1 + b1 + tau11, a1 + b2 + tau12, a2 + b1 + tau21, a2 + b2 + tau22
-contrast_sym = sp.simplify(s11 + s22 - s12 - s21)
-assert sp.diff(contrast_sym, a1) == 0 and sp.diff(contrast_sym, b1) == 0
+a, b, g = [sp.symbols(f"{name}1 {name}2") for name in ("a", "b", "g")]
+tau = sp.Matrix(2, 2, sp.symbols("t11 t12 t21 t22"))
+score = sp.Matrix(2, 2, lambda i, j: a[i] + b[j] + g[i] + tau[i, j])
+diagonal = lambda x: x[0, 0] + x[1, 1] - x[0, 1] - x[1, 0]
+assert sp.expand(diagonal(score) - diagonal(tau)) == 0
 
-def incidence_audit(edges, n_rec, n_lig, c_comp, label, cycle_vec=None):
-    v = n_rec + n_lig
-    m = len(edges)
-    A = np.zeros((m, v), dtype=float)
-    for k, (r_idx, l_idx) in enumerate(edges):
-        A[k, r_idx] = 1.0
-        A[k, n_rec + l_idx] = 1.0
-    rk = int(np.linalg.matrix_rank(A))
-    exp_rk = v - c_comp
-    d_id = m - rk
-    U, s, _ = np.linalg.svd(A, full_matrices=True)
-    r_svd = int(np.sum(s > 1e-10))
-    Pi = np.eye(m) - U[:, :r_svd] @ U[:, :r_svd].T
-    tr_pi = float(np.trace(Pi))
-    idem_err = float(np.max(np.abs(Pi @ Pi - Pi)))
-    # Random additive vector must vanish under Pi
-    rng = np.random.default_rng(17)
-    theta = rng.normal(size=v)
-    add_resid = float(np.linalg.norm(Pi @ (A @ theta)))
-    cyc_err = float(np.linalg.norm(Pi @ cycle_vec - cycle_vec)) if cycle_vec is not None else 0.0
-    return {
-        "graph_structure": label, "m": m, "v": v, "c": c_comp,
-        "matrix_rank": rk, "svd_rank": r_svd, "expected_v_minus_c": exp_rk,
-        "cycle_rank_d_id": d_id, "trace_P_cycle": tr_pi,
-        "idempotence_err": idem_err, "additive_proj_norm": add_resid,
-        "cycle_vec_retention_err": cyc_err,
-    }
-
-star_edges = [(0, 0), (1, 0), (2, 0), (3, 1), (4, 1), (5, 1)]
-k22_edges  = [(r, l) for r in range(2) for l in range(2)]
-k54_edges  = [(r, l) for r in range(5) for l in range(4)]
-c6_edges   = [(0, 0), (0, 1), (1, 1), (1, 2), (2, 2), (2, 0)]
-
-thm1_tbl = pd.DataFrame([
-    incidence_audit(star_edges, 6, 2, 2, "Uncrossed cognate stars (2 components)"),
-    incidence_audit(k22_edges, 2, 2, 1, "Minimal K_{2,2} crossed tetrad", np.array([1.0, -1.0, -1.0, 1.0])),
-    incidence_audit(k54_edges, 5, 4, 1, "Complete K_{5,4} bipartite sub-repertoire"),
-    incidence_audit(c6_edges, 3, 3, 1, "6-cycle C_6 (zero 4-cycles)", np.array([1.0, -1.0, 1.0, -1.0, 1.0, -1.0])),
-])
-sym_str = str(contrast_sym)
+graphs = [
+    ("Two cognate stars", [(i, i // 3) for i in range(6)], 6, 2, 2),
+    ("Complete 2 by 2", [(i, j) for i in range(2) for j in range(2)], 2, 2, 1),
+    ("Complete 5 by 4", [(i, j) for i in range(5) for j in range(4)], 5, 4, 1),
+    ("Six-edge cycle", [(0,0),(0,1),(1,1),(1,2),(2,2),(2,0)], 3, 3, 1),
+]
+for name, edges, nr, npmhc, components in graphs:
+    incidence = np.zeros((len(edges), nr + npmhc))
+    for edge, (r, p) in enumerate(edges):
+        incidence[edge, [r, nr + p]] = 1
+    u, singular, _ = np.linalg.svd(incidence, full_matrices=False)
+    rank = np.count_nonzero(singular > 1e-10)
+    projection = np.eye(len(edges)) - u[:, :rank] @ u[:, :rank].T
+    assert rank == nr + npmhc - components
+    assert np.allclose(projection @ projection, projection)
+    assert np.allclose(projection @ incidence, 0)
+    print(f"{name}: {len(edges) - rank} independent cycle contrasts")
 ```
 
-```{r show-thm1-proof}
-show_tbl(py$thm1_tbl, digits = 12, caption = "Table 2.1: Exact matrix-rank, cycle dimension (m - v + c), and projector verification of Theorem 1")
-cat("Symbolic K_{2,2} crossed contrast after main-effect elimination:", py$sym_str, "\n")
+**What do we see?** The six-edge cycle has a single independent contrast, even though it contains no four-edge square. The complete five-by-four graph has twelve, and the two stars have zero. This is why the number of identifiable directions and the number of observed tetrads need separate columns.
+
+**Decision point:** Measure how much variance additive offsets explain in the scored graphs before using closed squares to assess specificity.
+
+## Partner offsets and prediction of a held-out edge {#table-s2}
+
+**Rationale / Thought.** The fitted additive $R^2$ uses the same edges for fitting and evaluation. The adjusted value charges one degree of freedom for each independent fitted direction. The Schur-complement leave-one-out calculation uses the residual divided by $1-h_{ee}$, where $h_{ee}$ is edge leverage. Removing a bridge disconnects its endpoints, so the LOO comparison uses only non-bridge edges. A separate categorical model groups receptors by V-prefix × HLA.
+
+```{r full-decomposition}
+s2 <- v2("tier1_table_s2_complete")
+graph_keys <- distinct(s2, cohort, edges, cycle_rank)
+stopifnot(nrow(s2) == 17, !anyDuplicated(s2[c("cohort","score")]),
+          nrow(anti_join(graph_keys, qc$graphs, by = names(graph_keys))) == 0)
+metrics <- c("add_fit","add_adj","add_loo","tcr_fit","pmhc_fit",
+             "prefix_fit","prefix_adj","prefix_oof")
+stopifnot(all(is.finite(as.matrix(s2[metrics]))))
+tbl(s2 |> select(cohort, score, edges, nonbridge, all_of(metrics)) |>
+      mutate(across(all_of(metrics), ~ 100 * .x)),
+    "Table S2. All 17 decompositions. Variance fractions are percentages.", 1)
 ```
 
-**What do we see?**
+I also compare discrimination before and after removing the fitted margins. Average precision (AP) is sensitive to the small fraction of cognate edges.
 
-Table `2.1` and `SymPy` output confirm Theorem 1 without numerical discrepancy: on $K_{2,2}$, all receptor ($a_1, a_2$) and ligand ($b_1, b_2$) main effects vanish symbolically leaving pure interaction contrast $\tau_{11} - \tau_{12} - \tau_{21} + \tau_{22}$; empirical incidence and SVD ranks match $v - c$ identically (`6`, `3`, `8`, `5`); cycle dimensions and $\operatorname{tr}(P_{\mathrm{cycle}})$ equal `0` (star forest), `1` ($K_{2,2}$), `12` ($K_{5,4}$), and `1` ($C_6$, `6`-cycle with zero `4`-cycles); idempotence error $\|\Pi^2 - \Pi\|_\infty$, additive residual $\|\Pi(A\theta)\|_2$, and cycle-vector retention error all equal `0` to floating-point precision.
-
-```{r audit-r1-immrep23}
-ar1_imm <- read_csv(file.path(RESULTS_ROOT, "audit_r1/immrep23_metrics_r2_auroc_ap.csv"), show_col_types = FALSE)
-show_tbl(ar1_imm, caption = "Table 2.1b: Audit Round 1 IMMREP23 adjusted R^2, non-singleton OOF R^2, sequential R^2, and paired AUROC/AP")
-ar1_folds <- read_csv(file.path(RESULTS_ROOT, "audit_r1/immrep23_fold_disjointness_ledger.csv"), show_col_types = FALSE)
-fold_sum <- tibble(
-  n_folds = nrow(ar1_folds),
-  min_train = min(ar1_folds$n_train),
-  median_train = median(ar1_folds$n_train),
-  max_r_overlap = max(ar1_folds$r_overlap),
-  max_p_overlap = max(ar1_folds$p_overlap),
-  max_corner_overlap = max(ar1_folds$corner_overlap),
-  auroc_oof_canonical = 0.903,
-  auroc_oof_symmetrized = 0.913
-)
-show_tbl(fold_sum, caption = "Table 2.1c: IMMREP23 279-fold vertex-disjointness and orientation-invariant OOF AUROC audit")
+```{r residual-discrimination}
+tbl(select(s2, cohort, score, raw_auroc, residual_auroc, raw_ap, residual_ap),
+    "Table S2. Raw and cycle-residual discrimination on the same graph")
 ```
 
-# Sparse LSQR Repertoire Projection (`Woods–Altin`) & Confounding Variance (`IMMREP23`)
+**What do we see?** Across the 17 rows, additive fit spans `r sprintf("%.1f–%.1f%%", 100*min(s2$add_fit), 100*max(s2$add_fit))`. Class I MHC-matched AUROC rises from 0.775 to 0.835 after projection. IEDB Class I AP falls from 0.152 to 0.069. Removing partner effects can change both the ranking and which cognate edges appear near the top.
 
-### Rationale
+**Decision point:** Test how much of the absorption survives a change in structural feature or score scale.
 
-I next inspect all pre-computed repertoire decompositions (`stage1_repertoire_summary.json`): how strongly marginal receptor, peptide, and germline `V-prefix+HLA` priors account for raw confidence variation across `Woods–Altin` (`CRESTA`, `SuppTable3`, `SuppTable2 IEDB`) and `IMMREP23` (`3,484` edges across `1,455` `V+HLA` groups with `759` singletons), and how projecting scores onto $\ker(A^\top)$ shifts discrimination.
+## Seven contact and confidence features, three scales {#table-s3}
 
-```{r repertoire-decomp-tables}
-s1 <- fromJSON(file.path(RESULTS_ROOT, "repertoire/stage1_repertoire_summary.json"))
+**Rationale / Thought.** A predicted contact probability is already bounded, and a receptor can have high values across several peptides. I compare all seven CRESTA features, then transform a single IMMREP23 score while keeping its graph fixed.
 
-woods_tbl <- bind_rows(lapply(names(s1$woods2026), function(k) {
-  d <- s1$woods2026[[k]]
-  tibble(
-    corpus = k,
-    edges = d$n_edges %||% d$n_unique_edges,
-    cognate = d$n_cognate,
-    r2_add_neg_pae = d$r2_add_neg_pae,
-    r2_tcr = d$r2_tcr_only_neg_pae,
-    r2_pmhc = d$r2_pmhc_only_neg_pae,
-    auroc_add_only = d$auroc_add_only_pae,
-    auroc_raw = d$auroc_raw_neg_pae,
-    auroc_cycle_resid = d$auroc_cycle_resid_pae,
-    auprc_raw = d$auprc_raw_neg_pae,
-    auprc_cycle_resid = d$auprc_cycle_resid_pae
-  )
-}))
-show_tbl(woods_tbl, caption = "Table 2.2: Woods–Altin additive variance decomposition and cycle-residual AUROC / AUPRC")
-
-imm_dec <- bind_rows(lapply(names(s1$immrep23$score_decompositions), function(m) {
-  d <- s1$immrep23$score_decompositions[[m]]
-  tibble(
-    metric = m,
-    r2_additive = d$r2_additive,
-    r2_tcr_only = d$r2_tcr_only,
-    r2_pmhc_only = d$r2_pmhc_only,
-    r2_vhla_scaffold = d$r2_vhla_scaffold,
-    auroc_add_only = d$auroc_add_only,
-    auroc_raw = d$auroc_raw,
-    auroc_cycle_resid = d$auroc_cycle_resid,
-    auprc_raw = d$auprc_raw,
-    auprc_cycle_resid = d$auprc_cycle_resid
-  )
-})) |> arrange(desc(r2_vhla_scaffold))
-show_tbl(imm_dec, caption = "Table 2.3: IMMREP23 variance absorption across additive and V-prefix+HLA priors (3,484 edges)")
+```{r cresta-and-scales}
+cresta <- v2("tier1_cresta_multifeature")
+dock <- subset(v2("tier1_scale_sensitivity"), cohort == "IMMREP23" & score == "pdockq2_mean")
+dock <- dock[match(c("raw","logit","probit"), dock$scale), ]
+contact <- subset(cresta, score == "mean_p_tcr_interface_contact_prob")
+stopifnot(nrow(cresta) == 7, contact$edges == 1429, contact$invalid_excluded == 4)
+check_at(100 * unlist(contact[c("add_fit","add_adj","add_loo")]), c(67.0,61.2,54.9), 1)
+check_at(100 * dock$add_loo, c(-10.6,3.9,1.0), 1)
+tbl(select(cresta, score, edges, invalid_excluded, add_fit, add_adj, add_loo),
+    "CRESTA variance fractions after feature-specific QC")
 ```
 
-**What do we see?**
-
-In `Woods–Altin` (`Table 2.2`), additive main effects alone absorb `43.1%` (`CRESTA`), `45.8%` (`SuppTable3`), and `42.0%` (`SuppTable2 IEDB`) of variance in negated interface `PAE`, yet carry near-coin-flip pairing signal (`0.542`, `0.527`, `0.568` AUROC). Projecting onto the orthogonal cycle space raises `CRESTA` (`0.764 → 0.777` AUROC) and MHC-matched `SuppTable3` (`0.743 → 0.768` AUROC; `AUPRC 0.324 → 0.414`), whereas sparse `IEDB` precision shifts downward (`AUROC 0.640 → 0.618`, `AUPRC 0.138 → 0.068`). Across `IMMREP23` (`Table 2.3`, `3,484` edges), additive receptor+pMHC terms absorb `43.9%` (`pdockq2`) to `68.5%` (`plddt_cdr3a`) of variance—dominated by the receptor side (`R^2_TCR = 0.408–0.670` vs. `R^2_pMHC = 0.024–0.097`)—while `1,455` `V-prefix+HLA` groups (`759` singletons) capture `48.7%` (`proba_HQ`) to `71.3%` (`plddt_cdr3b`). Once additive biases are projected out, every `IMMREP23` score retains pairing signal (`cycle_resid AUROC = 0.689–0.734`, peaking on `pDockQ2 = 0.734` and `pDockQ_AB = 0.712`).
-
-# `1,635` Same-HLA Crossed Swaps & Two-Way Disjoint OOF (`IMMREP23`)
-
-### Rationale
-
-Subtracting additive effects on sparse unbalanced graphs shrinks variance, whereas closed same-HLA $2\times 2$ tetrads cancel receptor and peptide–HLA biases identically. I evaluate all `9` confidence scores across all `1,635` same-HLA tetrads (`549` distinct corners across `5` HLA alleles) and verify two-way vertex-disjoint out-of-fold discrimination (`500` bootstraps, `1,000` sign permutations).
-
-```{r immrep-tetrad-tables-plot, fig.width=11.5, fig.height=4.7}
-f12 <- fromJSON(file.path(FIGURES_ROOT, "fig12_data.json"))
-
-uni_imm <- bind_rows(lapply(names(s1$immrep23$same_hla_tetrad_univariate), function(k) {
-  d <- s1$immrep23$same_hla_tetrad_univariate[[k]]
-  tibble(
-    metric = k, n_tetrads = d$n_tetrads,
-    signed_mean = d$signed_contrast_mean, signed_median = d$signed_contrast_median,
-    accuracy = d$accuracy, auroc = d$auroc, auroc_pooled_sym = d$auroc_pooled_sym
-  )
-})) |> arrange(desc(accuracy))
-show_tbl(uni_imm, caption = "Table 2.4: Same-HLA crossed tetrad accuracy and AUROC across all 9 AF3 metrics (n = 1,635)")
-
-by_hla <- bind_rows(lapply(names(f12$immrep23_by_hla), function(h) {
-  v <- f12$immrep23_by_hla[[h]]
-  tibble(
-    hla = h, n_tetrads = v$n_tetrads,
-    pdockq2_acc = v$pdockq2$acc, iptm_acc = v$iptm_tcrpmhc$acc, cdr3b_acc = v$plddt_cdr3b$acc
-  )
-})) |> arrange(desc(n_tetrads))
-show_tbl(by_hla, caption = "Table 2.5: IMMREP23 crossed tetrad accuracy stratified by MHC allele")
-
-oof_imm <- as_tibble(s1$immrep23$same_hla_tetrad_oof_af3_confidence_vs_chance[names(s1$immrep23$same_hla_tetrad_oof_af3_confidence_vs_chance) != "pdockq2_by_hla"])
-show_tbl(oof_imm, caption = "Table 2.6: IMMREP23 two-way vertex-disjoint out-of-fold logistic benchmark")
-
-pA <- imm_dec |>
-  mutate(Cycle_resid = 1 - r2_additive, Additional_pMHC = r2_additive - r2_tcr_only, TCR_main = r2_tcr_only,
-         metric_ord = reorder(metric, r2_additive)) |>
-  pivot_longer(c(Cycle_resid, Additional_pMHC, TCR_main), names_to = "layer", values_to = "share") |>
-  mutate(layer = recode(layer, Cycle_resid = "Cycle residual", Additional_pMHC = "Additional pMHC", TCR_main = "Receptor main")) |>
-  ggplot(aes(x = share, y = metric_ord, fill = layer)) +
-  geom_col(width = 0.65) +
-  geom_point(data = imm_dec |> mutate(metric_ord = reorder(metric, r2_additive)),
-             aes(x = r2_vhla_scaffold, y = metric_ord), inherit.aes = FALSE, shape = 18, size = 3, color = "black") +
-  scale_fill_manual(values = c("Cycle residual" = LBLUE, "Additional pMHC" = "#F5B041", "Receptor main" = ORANGE)) +
-  scale_x_continuous(labels = percent_format(accuracy = 1)) +
-  labs(title = "Variance absorbed by main & V+HLA priors", x = "Share of variance (R^2)", y = NULL, fill = NULL)
-
-pB <- by_hla |>
-  filter(n_tetrads >= 15) |>
-  pivot_longer(c(pdockq2_acc, iptm_acc, cdr3b_acc), names_to = "score", values_to = "accuracy") |>
-  mutate(score = recode(score, pdockq2_acc = "pDockQ2", iptm_acc = "ipTM", cdr3b_acc = "CDR3b pLDDT"),
-         hla = factor(hla, levels = by_hla$hla[by_hla$n_tetrads >= 15])) |>
-  ggplot(aes(x = hla, y = accuracy, fill = score)) +
-  geom_hline(yintercept = 0.5, linetype = "dashed", color = GRAY) +
-  geom_col(position = "dodge", width = 0.65) +
-  scale_y_continuous(labels = percent_format(accuracy = 1), limits = c(0, 1)) +
-  scale_fill_manual(values = c("pDockQ2" = NAVY, "ipTM" = ORANGE, "CDR3b pLDDT" = TEAL)) +
-  labs(title = "Per-HLA tetrad accuracy (all >= 75%)", x = "HLA allele", y = "Same-HLA tetrad accuracy", fill = NULL)
-
-tagged(pA | pB)
+```{r scale-table}
+tbl(select(dock, scale, edges, nonbridge, add_fit, add_adj, add_loo),
+    "IMMREP23 pDockQ2 on its raw, logit and probit scales")
 ```
 
-**What do we see?**
+**What do we see?** After excluding four invalid probabilities, partner offsets absorb 67.0% of peptide-to-TCR contact probability (61.2% adjusted, 54.9% LOO). IMMREP23 pDockQ2 LOO moves from −10.6% on the raw scale to +3.9% on logit and +1.0% on probit. The transformation preserves ordering but changes the additive model and its held-out errors.
 
-Canceling marginal terms cleanly inside same-HLA $2\times 2$ tetrads (`n = 1,635` across `549` distinct corners, `Table 2.4`) lifts every `AF3` confidence metric sharply: `pDockQ2` leads accuracy at `85.7%` (`AUROC = 0.911`, pooled symmetric `0.921`), followed closely by `pDockQ_AB` (`85.2%`, `0.917`), `proba_HQ` (`84.7%`, `0.903`), `CDR3β pLDDT` (`84.4%`, `0.909`), `norm_ipde` (`83.8%`, `0.903`), and `ipTM` (`83.3%`, `0.889`). Stratified by allele (`Table 2.5`, `Panel B`), `pDockQ2` stays at or above `75%` on every multi-tetrad HLA: `HLA-A*02:01` (`87.2%`, `n = 1,375`), `A*01:01` (`76.8%`, `n = 224`), `B*08:01` (`75.0%`, `n = 20`), and `B*35:01` (`93.3%`, `n = 15`). Under strict two-way vertex-disjoint cross-fitting (`Table 2.6`), the `AF3` confidence block achieves `OOF AUROC = 0.903`, accuracy `84.2%`, and `+0.440` bits/tetrad above chance (`95% CI [0.357, 0.515]`, `P = 0.001`).
+The Woods HLA-A*02 subtype panel also lets us ask how much partner offsets can explain when the assay carries no cognate labels. I inspect its graph and retain the label count explicitly.
 
-**Decision point:**
+```{r woods-main-effects}
+controls <- v2("tier1_woods_cross_reactivity_controls")
+subtypes <- filter(controls, cohort == "cross_reactivity")
+stopifnot(nrow(subtypes) == 7, all(subtypes$rows == 10 * 75),
+          all(subtypes$cycle_rank == 666), all(subtypes$labeled == 0))
+tbl(select(subtypes, score, receptors, pmhcs, labeled, tcr_fit, pmhc_fit, interaction_fraction),
+    "Cross-reactivity panel. Main-effect fractions on the complete 10 × 75 crossing")
+```
 
-Global `AF3` confidence succeeds across heterogeneous repertoire swaps (`OOF AUROC = 0.903`) once marginal receptor, pMHC, and germline `V+HLA` priors are canceled. I advance to [Report 03](03_interface_geometry_on_crossed_loop_swaps.html) to test whether global confidence survives when the HLA allele and germline `V`-genes are completely fixed.
+**What do we see?** This graph has 666 independent contrasts, but no orientation labels. It can estimate variation across partners and their combinations. A discrimination statistic requires experimental labels.
 
-# Conclusions
+**Decision point:** Move from fitted offsets to actual same-HLA comparisons in which the offsets cancel.
 
-Theorem 1 holds identically symbolically and numerically (`d_id = m - v + c`), `IMMREP23` confidence variation is heavily confounded by `V-prefix+HLA` priors (`48.7%–71.3%`) and receptor main effects (`40.8%–67.0%`), and canceling marginal biases across `1,635` same-HLA swaps recovers `0.903` vertex-disjoint `OOF AUROC` (`+0.440` bits/tetrad, `P = 0.001`).
+## Discordant tetrads and the cognate cycle space {#table-s4}
+
+**Rationale / Thought.** For a discordant square, the experiment labels both edges of one diagonal cognate and the other diagonal noncognate. Symmetrized AUROC includes both orderings of each square. I take one prespecified score per cohort to count distinct tetrads and use the class audit from stage 01 to exclude duplicated CRESTA edges.
+
+```{r same-hla}
+tetrads <- v2("tier1_repertoire_tetrads")
+primary <- filter(tetrads, score == "-PAE" | (cohort == "IMMREP23" & score == "pDockQ2"))
+stopifnot(nrow(primary) == 5, !anyDuplicated(primary$cohort), sum(primary$n_tetrads) == 153711)
+tbl(select(primary, cohort, score, n_tetrads, sign_accuracy, sym_auroc, sym_auroc_lo,
+           sym_auroc_hi), "Same-HLA discordant tetrads, including both IEDB classes")
+```
+
+A cycle with four cognate edges asks a different biological question. It measures the size of a rearrangement among recognized pairs. I keep its PAE contrast in ångströms.
+
+```{r cognate-cycles}
+cycles <- v2_json("tier1_iedb_cognate_cycles")
+cycle_rows <- bind_rows(lapply(cycles, function(x)
+  as.data.frame(x[c("cycle_rank","cyclic_blocks","same_hla_c4","same_hla_cognate_median_abs",
+                    "same_hla_discordant_n","discordant_median_abs")])), .id = "cohort")
+stopifnot(sum(cycle_rows$cycle_rank[1:2]) == cycles$pooled$cycle_rank,
+          cycles$pooled$cycle_rank == 430, cycles$pooled$same_hla_c4 == 4955)
+check_at(c(cycles$pooled$same_hla_cognate_median_abs, cycles$pooled$discordant_median_abs),
+         c(2.74,7.32), 2)
+tbl(cycle_rows, "Cognate cycle rank, same-HLA four-cycles and absolute PAE contrasts (Å)", 2)
+```
+
+**What do we see?** Across 153,711 discordant tetrads, symmetrized AUROC ranges from 0.763 in IEDB Class II to 0.958 in the 19 Class I MHC-matched squares. IEDB's cognate graph has rank 430 across 29 cyclic blocks. Its 4,955 same-HLA cognate four-cycles share edges. Their median absolute contrast is 2.74 Å, compared with 7.32 Å for the 150,468 IEDB discordant switches.
+
+**Decision point:** Examine how tightly the 1,635 IMMREP23 comparisons constrain the result when alleles and shared corners are respected.
+
+## IMMREP23 allele intervals and a corner-preserving refit {#immrep}
+
+**Rationale / Thought.** Alleles contribute very different numbers of tetrads. The exact binomial intervals describe counts within an allele. The two-way bootstrap intervals account for shared partners. Reconstructed ipSAE and raw −PAE are separately scored from the deposited PAE audit.
+
+```{r allele-intervals}
+alleles <- v2("tier1_immrep23_by_allele")
+pooled <- filter(alleles, status == "observed") |>
+  summarise(n = sum(n_tetrads), accuracy = sum(n_correct)/n, .by = metric)
+stopifnot(all(pooled$n == 1635), !anyDuplicated(alleles[c("hla","metric")]),
+          all(alleles$n_tetrads[alleles$status == "no_discordant_tetrads"] == 0))
+check_at(100 * pooled$accuracy[match(c("ipSAE","-PAE"), pooled$metric)], c(84.8,82.2), 1)
+tbl(select(alleles, hla, metric, n_tetrads, sign_accuracy, cp_lo, cp_hi,
+           two_way_lo, two_way_hi), "Per-allele sign accuracy and 95% intervals (exact and two-way)")
+```
+
+For the global cross-fit, rectangles sharing a corner are constrained to flip together within the conditional null. I count all assignments whose refitted log score meets or exceeds the observed score.
+
+```{r exact-refit}
+perm <- v2_json("tier1_immrep23_corner_perm_audit")
+scores <- perm$assignments$oof_bits
+p_refit <- mean(scores >= perm$observed_bits - 1e-12)
+stopifnot(length(scores) == 32, p_refit == 0.0625, p_refit == perm$foldwise$p_exact)
+tbl(data.frame(folds = perm$n_folds, corners = perm$n_corners, assignments = length(scores),
+               at_least_observed = sum(scores >= perm$observed_bits - 1e-12),
+               observed_bits = perm$observed_bits, exact_p = p_refit),
+    "Nested model refitted under every allowed assignment", 4)
+```
+
+**What do we see?** Reconstructed ipSAE orients 84.8% of the squares correctly and raw −PAE orients 82.2%. HLA-A*02:01 alone contributes 1,375 of the 1,635 squares. With shared corners kept intact, two of the 32 assignments reach the observed score ($P=0.0625$). The large pooled denominator coexists with a coarse exact null.
+
+**Decision point:** Fix HLA and compare functional screens with yeast display. The next stage asks whether the sign of a single structural contrast transfers across these assays.
+
+```{r save-repertoire}
+step_write(2, list(counts = qc$counts, discordant = sum(primary$n_tetrads), by_cohort = primary,
+                   s2_rows = nrow(s2), contact = unlist(contact[c("add_fit","add_adj","add_loo")]),
+                   rank = cycles$pooled$cycle_rank, refit_p = p_refit))
+```

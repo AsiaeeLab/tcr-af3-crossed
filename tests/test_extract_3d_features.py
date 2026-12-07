@@ -29,6 +29,19 @@ def test_find_cdr3_span_human_and_mouse() -> None:
     assert sm is not None and sm[2] == "CASGGGGTLYF"
 
 
+@pytest.mark.parametrize("flank,loop,j_tail", [
+    ("TDSAIYF", "CAELGQKLLF", "ARGTMLKVDL"),
+    ("TAVYY", "CLVGDGKSDGQKLLF", "ARGTMLKVDL"),
+    ("TAVYY", "CAVTTDSWGKLQF", "GAGT"),
+    ("TAVYY", "CASSLETQYW", "GQS"),
+    ("TAVYY", "CASSLETQYW", "ARGT"),
+])
+def test_cdr3_span_ends_at_imgt_j_anchor(flank, loop, j_tail):
+    prefix = "A" * 85 + flank
+    seq = prefix + loop + j_tail
+    assert find_cdr3_span(seq) == (len(prefix), len(prefix + loop), loop)
+
+
 def test_7ow5_vs_7ow6_aligned_kabsch_and_self_identity() -> None:
     paths = get_paths()
     rcsb = paths.rcsb_dir

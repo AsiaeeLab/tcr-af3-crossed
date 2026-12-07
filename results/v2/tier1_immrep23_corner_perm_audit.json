@@ -1,0 +1,397 @@
+{
+  "n_tetrads": 1635,
+  "n_corners": 549,
+  "n_folds": 279,
+  "v1": {
+    "draws": 1000,
+    "seed": 2026,
+    "p_value": 0.000999000999000999,
+    "method": "Independent sign flips on fitted per-tetrad OOF logit increments, without refitting or blocking.",
+    "source": "repertoire.eval_immrep23_repertoire -> tetrad_stats.two_way_disjoint_oof"
+  },
+  "conditional_null": "Within each HLA x held-out fold, swap the two peptide edge labels per receptor or leave them fixed. Both receptors of a rectangle must swap together to preserve discordance. Rectangles sharing any corner must make the same choice. Independent fair flips of the resulting components enumerate every allowed orientation.",
+  "statistic": "Mean OOF bits above chance. All 279 nested ridge fits, including C selection, recomputed for each distinct assignment using the v1 folds and original ten corner features.",
+  "invariants": "Fixed 4-corner incidence matrix, multiplicity of every edge, receptor and peptide IDs, folds, and counts of both labels within each held-out fold.",
+  "assumption": "Conditional exchangeability of component orientations. Unique positive-edge totals pooled across overlapping folds can vary under foldwise swaps.",
+  "components": [
+    {
+      "hla": "A*01:01",
+      "n_corners": 155,
+      "positive_corners": 62,
+      "n_tetrads": 224
+    },
+    {
+      "hla": "B*35:01",
+      "n_corners": 16,
+      "positive_corners": 8,
+      "n_tetrads": 15
+    },
+    {
+      "hla": "A*02:01",
+      "n_corners": 356,
+      "positive_corners": 133,
+      "n_tetrads": 1375
+    },
+    {
+      "hla": "B*08:01",
+      "n_corners": 18,
+      "positive_corners": 9,
+      "n_tetrads": 20
+    },
+    {
+      "hla": "B*07:02",
+      "n_corners": 4,
+      "positive_corners": 2,
+      "n_tetrads": 1
+    }
+  ],
+  "observed_bits": 0.4405809059548461,
+  "foldwise": {
+    "n_distinct_assignments": 32,
+    "draws": 2000,
+    "seed": 2026,
+    "n_drawn_distinct": 32,
+    "exceedances": 119,
+    "p_mc": 0.05997001499250375,
+    "p_exact": 0.0625
+  },
+  "also_condition_on_unique_positive_edges_per_allele": {
+    "n_distinct_assignments": 8,
+    "draws": 2000,
+    "seed": 2026,
+    "n_drawn_distinct": 8,
+    "exceedances": 238,
+    "p_mc": 0.11944027986006997,
+    "p_exact": 0.125
+  },
+  "assignments": [
+    {
+      "flips": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "oof_bits": 0.4405809059548461
+    },
+    {
+      "flips": [
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "oof_bits": 0.4376348118564839
+    },
+    {
+      "flips": [
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      "oof_bits": 0.11239060930798028
+    },
+    {
+      "flips": [
+        0,
+        0,
+        0,
+        1,
+        1
+      ],
+      "oof_bits": 0.10749030257150938
+    },
+    {
+      "flips": [
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "oof_bits": -0.27993570583221805
+    },
+    {
+      "flips": [
+        0,
+        0,
+        1,
+        0,
+        1
+      ],
+      "oof_bits": -0.28156865156078026
+    },
+    {
+      "flips": [
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      "oof_bits": -0.16751021032368052
+    },
+    {
+      "flips": [
+        0,
+        0,
+        1,
+        1,
+        1
+      ],
+      "oof_bits": -0.17235898876123734
+    },
+    {
+      "flips": [
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "oof_bits": 0.39410382104102204
+    },
+    {
+      "flips": [
+        0,
+        1,
+        0,
+        0,
+        1
+      ],
+      "oof_bits": 0.38313109571190007
+    },
+    {
+      "flips": [
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "oof_bits": 0.139907090637178
+    },
+    {
+      "flips": [
+        0,
+        1,
+        0,
+        1,
+        1
+      ],
+      "oof_bits": 0.1339470732527961
+    },
+    {
+      "flips": [
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "oof_bits": -0.17878846710998197
+    },
+    {
+      "flips": [
+        0,
+        1,
+        1,
+        0,
+        1
+      ],
+      "oof_bits": -0.17568375039161754
+    },
+    {
+      "flips": [
+        0,
+        1,
+        1,
+        1,
+        0
+      ],
+      "oof_bits": -0.03928226520528555
+    },
+    {
+      "flips": [
+        0,
+        1,
+        1,
+        1,
+        1
+      ],
+      "oof_bits": -0.03678707598926101
+    },
+    {
+      "flips": [
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "oof_bits": -0.03678707598926145
+    },
+    {
+      "flips": [
+        1,
+        0,
+        0,
+        0,
+        1
+      ],
+      "oof_bits": -0.03928226520528577
+    },
+    {
+      "flips": [
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "oof_bits": -0.17568375039161244
+    },
+    {
+      "flips": [
+        1,
+        0,
+        0,
+        1,
+        1
+      ],
+      "oof_bits": -0.1787884671099833
+    },
+    {
+      "flips": [
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "oof_bits": 0.13394707325277733
+    },
+    {
+      "flips": [
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      "oof_bits": 0.13990709063715978
+    },
+    {
+      "flips": [
+        1,
+        0,
+        1,
+        1,
+        0
+      ],
+      "oof_bits": 0.3831310957119002
+    },
+    {
+      "flips": [
+        1,
+        0,
+        1,
+        1,
+        1
+      ],
+      "oof_bits": 0.3941038210410237
+    },
+    {
+      "flips": [
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "oof_bits": -0.1723589887612389
+    },
+    {
+      "flips": [
+        1,
+        1,
+        0,
+        0,
+        1
+      ],
+      "oof_bits": -0.16751021032368274
+    },
+    {
+      "flips": [
+        1,
+        1,
+        0,
+        1,
+        0
+      ],
+      "oof_bits": -0.2815686515607785
+    },
+    {
+      "flips": [
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "oof_bits": -0.2799357058322196
+    },
+    {
+      "flips": [
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      "oof_bits": 0.1074903025715348
+    },
+    {
+      "flips": [
+        1,
+        1,
+        1,
+        0,
+        1
+      ],
+      "oof_bits": 0.11239060930795242
+    },
+    {
+      "flips": [
+        1,
+        1,
+        1,
+        1,
+        0
+      ],
+      "oof_bits": 0.43763481185648445
+    },
+    {
+      "flips": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "oof_bits": 0.44058090595484556
+    }
+  ],
+  "allele_pae_source": {
+    "raw_metric": "Negative mean bidirectional raw TCR-peptide PAE in angstroms, averaged equally over five AF3 samples.",
+    "ipsae_metric": "Recomputed from the raw matrices using the source toolkit's 10-angstrom PAE threshold and mean of maxima for A/D, A/E, C/D, C/E. The distributed iPSAE column is empty.",
+    "normalized_metric": "ipae_mean is averaged normalized interface confidence and is scored with positive sign.",
+    "archive": "20231212_immrep23.tar.gz",
+    "sha256": "8288e9226ffc2fbad3d7509b6a40db7408f10e2254a619e512d41b181dfe2701",
+    "verified_raw_corners": 549
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "legacy_rows": 1630,
+  "updated_rows": 1630,
+  "classI_unchanged_rows": 197,
+  "shared_jobs": 1457,
+  "changed_pae_shared_jobs": 1257,
+  "max_abs_pae_change_angstrom": 0.004999809265139987,
+  "shared_edges": 1447,
+  "legacy_only_edges": 173,
+  "updated_only_edges": 173,
+  "classII_edges_replaced": 173,
+  "classII_edges_shared_with_cresta": 1433,
+  "legacy_tetrads": 1642,
+  "updated_tetrads": 1608
+}

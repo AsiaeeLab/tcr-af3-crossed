@@ -1,0 +1,11 @@
+tier,unit,observed,expected,status
+tier2,tier2_yeast_corners,213,213,complete
+tier2,tier2_yeast_tetrads,448,448,complete
+tier2,tier2_wang_corners,46,46,complete
+tier2,tier2_wang_tetrads,40,40,complete
+tier2,tier2_yang_corners,76,76,complete
+tier2,tier2_yang_binary,74,74,complete
+tier2,tier2_yang_quantitative,1026,1026,complete
+tier2,tier2_trap_corners,120,120,complete
+tier2,tier2_trap_paired_receptors,60,60,complete
+tier2,tier2_trap_crossed,900,900,complete

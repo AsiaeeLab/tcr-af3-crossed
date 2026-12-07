@@ -16,6 +16,7 @@ class TCR3dPaths:
     results_dir: Path
     figures_dir: Path
     af3_runs_dir: Optional[Path] = None
+    af3_runs_v2_dir: Optional[Path] = None
 
     def find_first(self, candidates: Iterable[str | Path]) -> Optional[Path]:
         for rel in candidates:
@@ -122,6 +123,35 @@ class TCR3dPaths:
         return None
 
     @property
+    def v2_dir(self) -> Path:
+        dest = self.results_dir / "v2"
+        dest.mkdir(parents=True, exist_ok=True)
+        return dest
+
+    def curated_file(self, name: str) -> Path:
+        """Prefer an explicitly configured processed deposit, then the bundled table."""
+        path = self.stage0_dir / name
+        return path if path.is_file() else self.repo_root / "data" / "processed" / "curated" / name
+
+    @property
+    def woods_figures_dir(self) -> Path:
+        return self.woods_data_dir.parent / "figures"
+
+    @property
+    def benchmark_dir(self) -> Path:
+        return self.immrep_confidence_csv.parent / "benchmark"
+
+    def benchmark_reference_pdb(self, pdb: str) -> Path:
+        base = self.data_dir / "tcrvdb" / "pdb_classI"
+        candidate = base / "20250813_pdb_tcrpmhc_classI" / f"{pdb}.pdb"
+        if candidate.is_file():
+            return candidate
+        matches = list(base.glob(f"*/{pdb}.pdb"))
+        if len(matches) != 1:
+            raise FileNotFoundError(f"Expected one benchmark reference complex for {pdb}")
+        return matches[0]
+
+    @property
     def stage0_dir(self) -> Path:
         return self.processed_dir / "curated"
 
@@ -152,6 +182,7 @@ def get_paths(
     results_dir: Optional[str | Path] = None,
     figures_dir: Optional[str | Path] = None,
     af3_runs_dir: Optional[str | Path] = None,
+    af3_runs_v2_dir: Optional[str | Path] = None,
 ) -> TCR3dPaths:
     repo_root = Path(__file__).resolve().parents[1]
     d_dir = Path(data_dir or os.environ.get("DATA_DIR", repo_root / "data")).expanduser().resolve()
@@ -160,6 +191,7 @@ def get_paths(
     f_dir = Path(figures_dir or os.environ.get("FIGURES_DIR", repo_root / "figures")).expanduser().resolve()
     af3_env = af3_runs_dir or os.environ.get("AF3_RUNS_DIR")
     af3_dir = Path(af3_env).expanduser().resolve() if af3_env else None
+    v2 = af3_runs_v2_dir or os.environ.get("AF3_RUNS_V2_DIR")
     return TCR3dPaths(
         repo_root=repo_root,
         data_dir=d_dir,
@@ -167,4 +199,5 @@ def get_paths(
         results_dir=r_dir,
         figures_dir=f_dir,
         af3_runs_dir=af3_dir,
+        af3_runs_v2_dir=Path(v2).expanduser().resolve() if v2 else None,
     )

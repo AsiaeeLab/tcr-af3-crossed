@@ -1,0 +1,45 @@
+{
+  "receptor": "AS4.4",
+  "status": "reconstructed assay construct",
+  "source_pdf": "41586_2022_5501_MOESM1_ESM.pdf",
+  "pdf_sha256": "4bd49d79c1ffa820dbe49469c9e272f2ded0b8613100c1efec14a5bbe58e7729",
+  "table": 1,
+  "page": 3,
+  "assay_source": "41586_2022_5501_MOESM10_ESM.xlsx",
+  "assay_sheet": "Extended Data Fig. 5e",
+  "assignment": "TRAV21/TRAJ34 occurs in all three AS1455 AS4.4 rows, including the sole-alpha observation. Two rows also report TRAV4 or TRAV38. The assay sheet names AS4.4 and supplies no full insert sequence.",
+  "framework_reference": [
+    "7N2S",
+    "7N2N",
+    "7N2P"
+  ],
+  "imgt_url": "https://www.imgt.org/download/V-QUEST/IMGT_V-QUEST_reference_directory/Homo_sapiens/TR/",
+  "imgt_files_sha256": {
+    "TRAJ": "b48e8adbcb5c73b4f52ac5879575e82d6924d15c6f2aeb81d99163b2f95b20db",
+    "TRBJ": "7dd9f95f184952aca7fa50bf60770331f5d40ef68257d5caf51c4f5195c08edc",
+    "TRAV": "349c2fb5a9929e9e5ba160d2282704acd01554cf022e1550c6330434bd459583",
+    "TRBV": "2e5419c00898f403be31ad67d0c6ee17b3d9f259b49f57fee20efb78cc23a74a"
+  },
+  "chains": {
+    "alpha": {
+      "v": "TRAV21*01",
+      "v_accession": "AE000660",
+      "j": "TRAJ34*01",
+      "j_accession": "M35622",
+      "v_framework": "KQEVTQIPAALSVPEGENLVLNCSFTDSAIYNLQWFRQDPGKGLTSLLLIQSSQREQTSGRLNASLDKSSGRSTLYIAASQPGDSATYL",
+      "cdr3": "CAVSFFDKLIF",
+      "j_suffix": "GTGTRLQVFP",
+      "sequence": "KQEVTQIPAALSVPEGENLVLNCSFTDSAIYNLQWFRQDPGKGLTSLLLIQSSQREQTSGRLNASLDKSSGRSTLYIAASQPGDSATYLCAVSFFDKLIFGTGTRLQVFP"
+    },
+    "beta": {
+      "v": "TRBV9*01",
+      "v_accession": "L36092",
+      "j": "TRBJ2-2*01",
+      "j_accession": "X02987",
+      "v_framework": "GVTQTPKHLITATGQRVTLRCSPRSGDLSVYWYQQSLDQGLQFLIQYYNGEERAKGNILERFSAQQFPDLHSELNLSSLELGDSALYF",
+      "cdr3": "CASSVGLYSTGELFF",
+      "j_suffix": "GEGSRLTVL",
+      "sequence": "GVTQTPKHLITATGQRVTLRCSPRSGDLSVYWYQQSLDQGLQFLIQYYNGEERAKGNILERFSAQQFPDLHSELNLSSLELGDSALYFCASSVGLYSTGELFFGEGSRLTVL"
+    }
+  }
+}

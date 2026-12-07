@@ -1,0 +1,7 @@
+tier,unit,observed,expected,status
+tier3,tier3_cycles,46,46,complete
+tier3,tier3_corners,113,113,complete
+tier3,tier3_atlas_corners,61,61,complete
+tier3,tier3_skempi_incremental_corners,52,52,complete
+tier3,tier3_atlas_cycles,27,27,complete
+tier3,tier3_skempi_cycles,19,19,complete

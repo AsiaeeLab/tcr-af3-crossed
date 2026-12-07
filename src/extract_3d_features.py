@@ -46,20 +46,18 @@ def find_cdr3_span(seq: str, hint_cdr3: str | None = None) -> tuple[int, int, st
     if hint_cdr3 and hint_cdr3 in seq:
         idx = seq.find(hint_cdr3)
         return idx, idx + len(hint_cdr3), hint_cdr3
+    # The J tail follows the loop. Human TRAJ16 has ARGT after Phe118.
+    j_tail = r"(?:G[A-Z][GTS]|ARGT)"
     best = None
-    for m in re.finditer(r"(?=(C[A-Z]{5,25}[FW]G[A-Z][GTS]))", seq):
+    for m in re.finditer(rf"(?=(C[A-Z]{{5,25}}[FW]){j_tail})", seq):
         start = m.start()
         if 60 <= start <= 135:
-            full = m.group(1)
-            cdr3 = full[:-3]
-            best = (start, start + len(cdr3), cdr3)
+            best = (start, m.end(1), m.group(1))
     if best is not None:
         return best
-    m2 = re.search(r"([A-Z]{7,20}[FW]G[A-Z][GTS])", seq[75:130])
+    m2 = re.search(rf"([A-Z]{{7,20}}[FW]){j_tail}", seq[75:130])
     if m2:
-        s_rel = 75 + m2.start()
-        cdr3 = m2.group(1)[:-3]
-        return s_rel, s_rel + len(cdr3), cdr3
+        return 75 + m2.start(1), 75 + m2.end(1), m2.group(1)
     return None
 
 
@@ -97,6 +95,8 @@ def load_complex_chains(
     cif_path: str | Path,
     hint_cdr3a: str | None = None,
     hint_cdr3b: str | None = None,
+    preferred_mhc_chain: str | None = None,
+    canonical_af3: bool = False,
 ) -> dict[str, ChainRecord]:
     """Parse first model from mmCIF and assign docked MHC, B2M, PEP, TCRA, TCRB."""
     parser = MMCIFParser(QUIET=True)
@@ -104,12 +104,25 @@ def load_complex_chains(
     model = structure[0]
     raw_chains = []
     for ch in model:
-        res = [r for r in ch if r.id[0] == " " and "CA" in r]
+        res = [r for r in ch if "CA" in r and
+               (r.id[0] == " " or (preferred_mhc_chain and r.resname in AA3TO1))]
         if not res:
             continue
         seq = "".join(_res_to_1(r) for r in res)
         role = classify_chain_role(seq, hint_cdr3a, hint_cdr3b)
         raw_chains.append((ch.id, role, res, seq))
+
+    if canonical_af3:
+        roles = dict(zip("ABCDE", ("MHC", "B2M", "PEP", "TCRA", "TCRB")))
+        if {chain for chain, *_ in raw_chains} != set(roles):
+            raise ValueError(f"Unexpected chains in staged AF3 complex {cif_path}")
+        result = {}
+        for chain, _, residues, seq in raw_chains:
+            role = roles[chain]
+            span = find_cdr3_span(seq, hint_cdr3a if chain == "D" else hint_cdr3b) if chain in "DE" else None
+            result[role] = ChainRecord(chain, role, residues, seq, span[:2] if span else None,
+                                       span[2] if span else None)
+        return result
 
     def _com(res_list: list) -> np.ndarray:
         return np.mean([r["CA"].coord for r in res_list], axis=0)
@@ -129,6 +142,10 @@ def load_complex_chains(
 
     mhcs = [x for x in raw_chains if x[1] == "MHC"]
     peps = [x for x in raw_chains if x[1] == "PEP"]
+    if preferred_mhc_chain and any(m[0] == preferred_mhc_chain for m in mhcs):
+        peps = [p for p in peps if min(mhcs, key=lambda m: _min_ca_dist(m[2][:180], p[2]))[0]
+                == preferred_mhc_chain]
+        mhcs = [m for m in mhcs if m[0] == preferred_mhc_chain]
     b2ms = [x for x in raw_chains if x[1] == "B2M"]
     tcr_a_all = [x for x in raw_chains if x[1] == "TCRA"]
     tcr_b_all = [x for x in raw_chains if x[1] == "TCRB"]
@@ -198,6 +215,18 @@ def load_complex_chains(
         if sc < best_score:
             best_score = sc
             by_role = candidate_map
+    if preferred_mhc_chain and "PEP" in by_role:
+        # Label sequence IDs index the full polymer even across unresolved residues.
+        # Author numbering is retained for the MHC groove mask.
+        fields = parser._mmcif_dict
+        chain = by_role["PEP"]
+        labels = {}
+        for auth, num, insertion, label in zip(*(fields["_atom_site." + k] for k in
+                ("auth_asym_id", "auth_seq_id", "pdbx_PDB_ins_code", "label_seq_id"))):
+            if auth == chain.chain_id and label not in (".", "?"):
+                labels[int(num), insertion if insertion not in ("?", ".") else " "] = int(label)
+        for res in chain.residues:
+            res.xtra["label_seq_id"] = labels[res.id[1:]]
     return by_role
 
 
@@ -248,6 +277,132 @@ def _heavy_atoms(residues: list) -> tuple[np.ndarray, list[tuple[int, str, str, 
     if not coords:
         return np.zeros((0, 3), dtype=float), []
     return np.asarray(coords, dtype=float), meta
+
+
+# Atom name -> bonded heavy antecedents. Accept the best available orientation
+# for a bifunctional site; count an atom pair once even when both directions pass.
+# Both His tautomers are allowed. N/O sites only (no sulfur H bonds). Backbone
+# amide N uses CA throughout, including an N terminus; Pro N is always excluded.
+# Terminal OXT uses C. Missing antecedents qualify only for distance-only counts.
+# Bio.PDB's selected (highest-occupancy) alternate conformer supplies coordinates.
+_DONORS = {
+    "ARG": {"NE": ("CD", "CZ"), "NH1": ("CZ",), "NH2": ("CZ",)},
+    "ASN": {"ND2": ("CG",)}, "GLN": {"NE2": ("CD",)},
+    "HIS": {"ND1": ("CG", "CE1"), "NE2": ("CD2", "CE1")},
+    "LYS": {"NZ": ("CE",)}, "SER": {"OG": ("CB",)},
+    "THR": {"OG1": ("CB",)}, "TRP": {"NE1": ("CD1", "CE2")},
+    "TYR": {"OH": ("CZ",)},
+}
+_ACCEPTORS = {
+    "ASP": {"OD1": ("CG",), "OD2": ("CG",)}, "ASN": {"OD1": ("CG",)},
+    "GLU": {"OE1": ("CD",), "OE2": ("CD",)}, "GLN": {"OE1": ("CD",)},
+    **{r: _DONORS[r] for r in ("HIS", "SER", "THR", "TYR")},
+}
+_SC_CARBONS = {
+    "ALA":"CB", "ARG":"CB CG CD", "ASN":"CB", "ASP":"CB", "CYS":"CB",
+    "GLN":"CB CG", "GLU":"CB CG", "HIS":"CB CG CD2 CE1", "ILE":"CB CG1 CG2 CD1",
+    "LEU":"CB CG CD1 CD2", "LYS":"CB CG CD CE", "MET":"CB CG CE",
+    "PHE":"CB CG CD1 CD2 CE1 CE2 CZ", "PRO":"CB CG CD", "SER":"CB",
+    "THR":"CB CG2", "TRP":"CB CG CD1 CD2 CE2 CE3 CZ2 CZ3 CH2",
+    "TYR":"CB CG CD1 CD2 CE1 CE2", "VAL":"CB CG1 CG2",
+}
+_SC_CARBONS = {r: set(names.split()) for r, names in _SC_CARBONS.items()}
+
+
+def _antecedents(res, atom, donor):
+    name = res.get_resname()
+    if donor and atom == "N" and name != "PRO":
+        return ("CA",)
+    if not donor and atom in ("O", "OXT"):
+        return ("C",)
+    return (_DONORS if donor else _ACCEPTORS).get(name, {}).get(atom, ())
+
+
+def _angle_at(res, atom, other, antecedents):
+    origin = res[atom].coord
+    arm = other - origin
+    angles = []
+    for name in antecedents:
+        if name in res:
+            bond = res[name].coord - origin
+            norm = np.linalg.norm(arm) * np.linalg.norm(bond)
+            if norm > 0:
+                angles.append(np.degrees(np.arccos(np.clip(arm @ bond / norm, -1, 1))))
+    return max(angles, default=-1)
+
+
+def _chemical_contacts(cdr, pep, tag, count_contacts=False):
+    from scipy.spatial import cKDTree
+
+    x, cx = _heavy_atoms(cdr)
+    y, py = _heavy_atoms(pep)
+    neighbors = cKDTree(x).sparse_distance_matrix(cKDTree(y), 4.5, output_type="coo_matrix")
+    hits = {}
+    for i, j, distance in zip(neighbors.row, neighbors.col, neighbors.data):
+        if distance >= 4.5:
+            continue
+        ci, cr, ca, _ = cx[i]
+        pj, pr, pa, _ = py[j]
+        pair = (tag, ci, pj)
+        metrics = []
+        if count_contacts:
+            metrics.append(("n_contacts_45", "n_res_pairs_45"))
+        if ca in _SC_CARBONS.get(cr, ()) and pa in _SC_CARBONS.get(pr, ()):
+            metrics.append(("n_sc_nonpolar_cc45", "n_sc_nonpolar_respairs_cc45"))
+        if distance < 3.5:
+            opportunities = []
+            for d, da, a, aa in ((cdr[ci], ca, pep[pj], pa), (pep[pj], pa, cdr[ci], ca)):
+                prev, nxt = _antecedents(d, da, True), _antecedents(a, aa, False)
+                if prev and nxt:
+                    opportunities.append((_angle_at(d, da, a[aa].coord, prev),
+                                          _angle_at(a, aa, d[da].coord, nxt)))
+            for mode, dmin, amin in (("dist", -1, -1), ("strict", 120, 90), ("tight", 130, 100)):
+                if any(u >= dmin and v >= amin for u, v in opportunities):
+                    metrics.append(("n_hbonds_da35_" + mode, "n_hbond_respairs_da35_" + mode))
+        for atoms, residues in metrics:
+            for suffix in ("", "_cdr3" + tag.lower(),
+                           "_backbone_pep" if pa in ("CA", "C", "O", "OXT", "N") else "_sidechain_pep"):
+                hits.setdefault(atoms + suffix, []).append(pair)
+                hits.setdefault(residues + suffix, set()).add(pair)
+    result = {key: len(pairs) for key, pairs in hits.items()}
+    if count_contacts:
+        result["residue_pairs"] = hits.get("n_res_pairs_45", set())
+    return result
+
+
+def chemical_features(alpha, beta, peptide):
+    a = _chemical_contacts(alpha, peptide, "A")
+    b = _chemical_contacts(beta, peptide, "B")
+    names = ["n_sc_nonpolar_cc45", "n_sc_nonpolar_respairs_cc45"]
+    for mode in ("dist", "strict", "tight"):
+        names.extend(["n_hbonds_da35_" + mode, "n_hbond_respairs_da35_" + mode])
+    keys = [name + suffix for name in names for suffix in
+            ("", "_cdr3a", "_cdr3b", "_backbone_pep", "_sidechain_pep")]
+    return {k: a.get(k, 0) + b.get(k, 0) for k in keys}
+
+
+def tcr_mhc_features(chains, return_pairs=False):
+    """Count heavy-atom contacts and chemical contacts across the scaffold interface."""
+    keys = ("n_contacts_45", "n_res_pairs_45", "n_hbond_respairs_da35_strict",
+            "n_sc_nonpolar_respairs_cc45")
+    if [chains[k].chain_id for k in ("TCRA", "TCRB", "MHC")] != ["D", "E", "A"]:
+        raise ValueError("Expected scaffold interface D,E versus A")
+    counts = [_chemical_contacts(chains[k].residues, chains["MHC"].residues, k, True)
+              for k in ("TCRA", "TCRB")]
+    result = {"tcr_mhc_" + k: sum(c.get(k, 0) for c in counts) for k in keys}
+    if return_pairs:
+        pairs = [(chains[role].chain_id, chains[role].residues[i].id[1], chains["MHC"].residues[j].id[1])
+                 for side in counts for role,i,j in side["residue_pairs"]]
+        return result, pairs
+    return result
+
+
+def mean_interface_pae(pae, chain_ids, left, right):
+    """Raw mean PAE in angstroms, equally weighting both alignment directions."""
+    a, b = np.isin(chain_ids, left), np.isin(chain_ids, right)
+    if not (a.any() and b.any()) or pae.shape != (len(a), len(a)):
+        raise ValueError("Invalid AF3 token chain IDs or PAE dimensions")
+    return float((pae[np.ix_(a, b)].mean() + pae[np.ix_(b, a)].mean()) / 2)
 
 
 def _cdr3_pep_contacts(cdr_res: list, pep_res: list, chain_tag: str) -> dict[str, Any]:
@@ -375,6 +530,7 @@ def _features_from_chains(
     chains: dict[str, ChainRecord],
     cif_path: str | Path,
     include_confidences: bool = True,
+    scaffold_interface: bool = False,
 ) -> tuple[dict[str, Any], set[tuple[str, int, int]]]:
     p = Path(cif_path)
     pep = chains.get("PEP")
@@ -400,19 +556,31 @@ def _features_from_chains(
 
     prefix = p.name[:-len("_model.cif")] if p.name.endswith("_model.cif") else p.stem
     conf_p = p.parent / f"{prefix}_confidences.json"
+    if scaffold_interface:
+        scaffold_features, scaffold_pairs = tcr_mhc_features(chains, return_pairs=True)
+        conf.update(scaffold_features)
+        conf["tcr_mhc_contact_mean_pae"] = np.nan
     if include_confidences and conf_p.exists() and pep and tcra and tcrb:
         cj = json.loads(conf_p.read_text())
-        if "pae" in cj and "contact_probs" in cj and "token_chain_ids" in cj:
+        if "pae" in cj and "token_chain_ids" in cj:
             tchains = np.array(cj["token_chain_ids"])
             pae = np.asarray(cj["pae"], dtype=float)
-            pde = np.asarray(cj["contact_probs"], dtype=float)
             pep_m = tchains == pep.chain_id
             tcr_m = (tchains == tcra.chain_id) | (tchains == tcrb.chain_id)
             if pep_m.any() and tcr_m.any():
                 sub_pae = np.concatenate([pae[np.ix_(pep_m, tcr_m)].ravel(), pae[np.ix_(tcr_m, pep_m)].ravel()])
-                sub_pde = pde[np.ix_(pep_m, tcr_m)].ravel()
                 conf["af3_pae_tcr_pep"] = float(np.mean(1.0 / (1.0 + (sub_pae / 10.0) ** 2)))
-                conf["af3_ipde_tcr_pep"] = float(np.mean(sub_pde))
+                if "contact_probs" in cj:
+                    pde = np.asarray(cj["contact_probs"], dtype=float)
+                    conf["af3_ipde_tcr_pep"] = float(pde[np.ix_(pep_m, tcr_m)].mean())
+                tcr_ids = [tcra.chain_id, tcrb.chain_id]
+                conf["mean_pae_tcr_pep"] = mean_interface_pae(pae, tchains, tcr_ids, [pep.chain_id])
+                if scaffold_interface:
+                    conf["tcr_mhc_mean_pae"] = mean_interface_pae(pae, tchains, tcr_ids, [chains["MHC"].chain_id])
+                    tokens = {(c,int(r)): i for i,(c,r) in enumerate(zip(tchains,cj["token_res_ids"]))}
+                    if scaffold_pairs:
+                        left,right = np.asarray([(tokens[c,r],tokens["A",s]) for c,r,s in scaffold_pairs]).T
+                        conf["tcr_mhc_contact_mean_pae"] = float((pae[left,right]+pae[right,left]).mean()/2)
 
     feats = {
         "cif_file": p.name,
@@ -424,6 +592,11 @@ def _features_from_chains(
         "plddt_cdr3a_mean": _chain_mean_plddt(cdr3a_res),
         "plddt_cdr3b_mean": _chain_mean_plddt(cdr3b_res),
         **conf,
+        "iptm": conf["af3_iptm"],
+        "ptm": conf["af3_ptm"],
+        "ranking_score": conf["af3_ranking_score"],
+        **chemical_features(cdr3a_res, cdr3b_res, pep_res),
+        "p4_p8_contact_frac": float(np.mean([d < 4.5 for d in pep_min_both[3:8]])) if L_pep >= 4 else 0.0,
         "n_contacts_45_a": ca_stat["n_45"],
         "n_contacts_45_b": cb_stat["n_45"],
         "n_contacts_45_tot": ca_stat["n_45"] + cb_stat["n_45"],
@@ -449,11 +622,57 @@ def extract_single_complex_features(
     hint_cdr3a: str | None = None,
     hint_cdr3b: str | None = None,
     include_confidences: bool = True,
+    scaffold_interface: bool = False,
+    canonical_af3: bool = False,
 ) -> tuple[dict[str, Any], set[tuple[str, int, int]]]:
     """Extract global pose/confidence and <4.5 A local geometry features from a CIF."""
     p = Path(cif_path)
-    chains = load_complex_chains(p, hint_cdr3a=hint_cdr3a, hint_cdr3b=hint_cdr3b)
-    return _features_from_chains(chains, p, include_confidences=include_confidences)
+    chains = load_complex_chains(p, hint_cdr3a=hint_cdr3a, hint_cdr3b=hint_cdr3b,
+                                 canonical_af3=canonical_af3)
+    return _features_from_chains(chains, p, include_confidences=include_confidences,
+                                 scaffold_interface=scaffold_interface)
+
+
+def assign_medoid_samples(df_corners_5samples, cif_paths, canonical_af3=False,
+                          hint_cdr3a=None, hint_cdr3b=None):
+    """Paths are keyed by (job_name, sample). Ties go to the lowest sample ID."""
+    from itertools import combinations
+
+    out = df_corners_5samples.copy()
+    out["is_medoid"] = 0
+    out["mean_sample_rmsd"] = np.nan
+    for job, group in out.groupby("job_name"):
+        group = group.sort_values("sample")
+        if group["sample"].tolist() != list(range(5)):
+            raise ValueError(f"Expected five unique samples for {job}")
+        coords = []
+        for sample in group["sample"]:
+            chains = load_complex_chains(cif_paths[job, sample], hint_cdr3a, hint_cdr3b,
+                                         canonical_af3=canonical_af3)
+            mhc = chains["MHC"]
+            if mhc.chain_id != "A":
+                raise ValueError(f"Unexpected groove chain for {job}")
+            residues = list(chains["PEP"].residues)
+            for role in ("TCRA", "TCRB"):
+                chain = chains[role]
+                if chain.cdr3_range is None:
+                    raise ValueError(f"Missing {role} loop for {job}")
+                residues.extend(chain.residues[slice(*chain.cdr3_range)])
+            mask = mhc.residues[:180] + residues
+            ids = [(r.get_full_id()[2:], r.resname) for r in mask]
+            if coords and ids != coords[0][2]:
+                raise ValueError(f"Inconsistent coordinate mask in {job}")
+            coords.append((np.array([r["CA"].coord for r in mhc.residues[:180]]),
+                           np.array([r["CA"].coord for r in residues]), ids))
+        distances = np.zeros((5, 5))
+        for i, j in combinations(range(5), 2):
+            transform = compute_kabsch_transform(coords[i][0], coords[j][0])
+            diff = apply_transform(coords[i][1], *transform) - coords[j][1]
+            distances[i, j] = distances[j, i] = np.sqrt(np.mean(np.sum(diff**2, axis=1)))
+        means = distances.sum(axis=1) / 4
+        out.loc[group.index, "mean_sample_rmsd"] = means
+        out.loc[group.index[np.argmin(means)], "is_medoid"] = 1
+    return out
 
 
 def compare_complex_pair(

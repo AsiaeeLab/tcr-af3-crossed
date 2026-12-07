@@ -1,0 +1,115 @@
+---
+title: "Crossed comparisons reveal the strengths and limits of AlphaFold 3 for T-cell receptor specificity"
+subtitle: "Unified exploratory walkthrough"
+author: "Amir Asiaee, Kuniko Hunter, Simon A. Mallal, Elizabeth J. Phillips, and David A. Ostrov"
+output:
+  html_document:
+    self_contained: true
+    theme: flatly
+    toc: true
+    toc_float: true
+    toc_depth: 2
+    code_folding: hide
+    mathjax: null
+    pandoc_args: ["--mathml"]
+---
+
+```{r setup, include=FALSE}
+Sys.setenv(RETICULATE_PYTHON = Sys.getenv("RETICULATE_PYTHON", unset = Sys.which("python3")))
+Sys.setenv(OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+source("walkthrough.R", local = TRUE)
+```
+
+[Index](00_index.html) · [01 · Cohorts](01_data_loading_and_bipartite_graph_qc.html) · [02 · Repertoires](02_bipartite_identifiability_and_repertoire_projection.html) · [03 · Swaps](03_interface_geometry_on_crossed_loop_swaps.html) · [04 · Energetics and coordinates](04_thermodynamic_cycles_and_template_memorization.html)
+
+# Following a specificity claim across four experiments
+
+Start with a practical question. If AlphaFold 3 gives a high score to a receptor bound to a peptide–HLA complex, how much of the score depends on those two partners being together? The answer depends on what else the experiment measured. We follow one contrast from repertoire screens to cellular activation, then change the measurement to solution free energy and atomic displacement.
+
+```{r walkthrough-crosswalk, child="manuscript_crosswalk.md"}
+```
+
+## 01 · Count tested pairs before counting predictions {#figure-1}
+
+**Rationale / Thought.** On a graph of tested pairs, a loop allows us to revisit a receptor with a different peptide and vice versa. Figure 1 starts with that design. I compare the observed graph dimensions from the QC stage with the underlying list of receptor–ligand pairs.
+
+```{r unified-graphs}
+tbl(select(cohorts$graphs, cohort, edges, receptors, pmhcs, components, cycle_rank),
+    "Edges available for scoring and dimension left after fitting partner offsets")
+```
+
+```{r publication-one, echo=FALSE, fig.cap="Figure 1. Crossed design, graph dimensions and what a contrast can identify."}
+publication_figure(1)
+```
+
+**What do we see?** The scored IMMREP23 graph has 3,484 edges and 2,736 independent contrasts. Its cognate-only graph is a forest. The corrected Woods–Altin MHC-matched release shares all its Class II edges with CRESTA, while IEDB contributes large distinct Class I and Class II graphs. Counting individual diffusion samples or counting overlapping cohorts twice would overstate the independent evidence.
+
+**Decision point:** Compare discrimination on complete discordant squares, and keep cognate-only cycles separate. The [cohort report](01_data_loading_and_bipartite_graph_qc.html) gives the workbook audit and completed cohort counts.
+
+## 02 · Does the repertoire signal survive cancellation? {#figure-2}
+
+**Rationale / Thought.** Subtracting fitted partner offsets uses all scored observations. A same-HLA square cancels them within a matched comparison. The sign gives orientation accuracy. Its magnitude contributes to the ranking assessed by symmetrized AUROC.
+
+```{r unified-repertoire}
+tbl(select(repertoire$by_cohort, cohort, score, n_tetrads, sign_accuracy, sym_auroc),
+    "Five mutually counted cohort contributions to the discordant-tetrad comparison")
+```
+
+```{r publication-two, echo=FALSE, fig.cap="Figure 2. Edge projection, crossed discrimination, allele intervals and cognate-cycle controls."}
+publication_figure(2)
+```
+
+**What do we see?** CRESTA's peptide-to-TCR contact probabilities retain 54.9% additive variance under non-bridge LOO. Nonetheless, raw −PAE ranks discordant CRESTA switches with AUROC 0.900. A similar distinction holds in IEDB. Cognate PAEs move by a median absolute 2.74 Å around same-HLA four-cycles, compared with 7.32 Å on discordant switches. In IMMREP23 the exact refit has just 32 allowed assignments, which limits its precision despite the 1,635 squares.
+
+**Decision point:** Tighten the comparison to a shared HLA background and see whether the most informative structural score remains the same. The [repertoire report](02_bipartite_identifiability_and_repertoire_projection.html) gives the complete decompositions, intervals and exact null.
+
+## 03 · Ask the same question of three assay regimes {#figure-3}
+
+**Rationale / Thought.** Wang and Yang measure CD69 activation in T cells, while the yeast readout reflects display-library selection. We first give a structural score a fixed direction with zero fitted weights. We then check whether adding structure to sequence improves an out-of-fold prediction. Each comparison below names its validation scheme and the number of supported tetrads.
+
+```{r unified-screens}
+tbl(swaps$models, "Paired gains over sequence in two-way and unseen-motif holdouts")
+```
+
+```{r publication-three, echo=FALSE, fig.cap="Figure 3. Fixed-direction features, out-of-fold gains and diffusion-sample sensitivity."}
+publication_figure(3)
+```
+
+**What do we see?** −PAE is a strong fixed-direction score in Wang. Yang favors nonpolar packing and illustrates the cost of thresholding a quantitative response. In yeast, the 19.2C5 receptor reverses the usual hydrophobicity preference. A single signed contact feature still ranks the 448 squares with medoid AUROC 0.719. The sample-pooling experiment on the original 48 shows how strongly the choice of structure can affect local contacts.
+
+The HLA-A\*02:01 T-RAP panel has `r swaps$trap$n_corners` template-cleared corners, `r swaps$trap$n_paired` paired receptors and `r swaps$trap$n_tetrads` four-corner tetrads. Top-ranked −PAE reaches `r sprintf("%.3f", swaps$trap$tetrad_sym_auroc)` tetrad AUROC and `r sprintf("%.3f", swaps$trap$corner_auroc)` single-pair AUROC. [T-RAP estimates and intervals](03_interface_geometry_on_crossed_loop_swaps.html#trap)
+
+**Decision point:** Ranking a switch is only the first test. Use four measured energies to check whether the same features recover coupling magnitude. The [assay report](03_interface_geometry_on_crossed_loop_swaps.html) also compares all 1,026 quantitative Yang contrasts.
+
+## 04 · Replace a binary label with a measured free energy {#figure-4}
+
+**Rationale / Thought.** A four-corner energy contrast pairs a change on the receptor with a change on its partner. Reused wild-type measurements constrain how the exact null can relabel the corners. Prediction of an unseen system provides a second check on the magnitude of the coupling.
+
+```{r unified-energy}
+tbl(physics$rmse, "Top-sample predictions on 46 held-out cycles (RMSE in kcal/mol)")
+```
+
+```{r publication-four, echo=FALSE, fig.cap="Figure 4. Shared-WT controls, held-out energy errors and experimental biophysical readouts."}
+publication_figure(4)
+```
+
+**What do we see?** Accounting for shared WT corners yields 4,608 ATLAS assignments and eight SKEMPI assignments. A model adding local geometry improves on the training mean by `r sprintf("%.3f",physics$rmse$rmse[2]-physics$rmse$rmse[4])` kcal/mol. Burial and contact persistence have clearer physical signals. Buried single mutations produce 10.3-fold larger median energy shifts than surface mutations, and static crystal contacts correlate +0.902 with MD occupancy.
+
+**Decision point:** Measure wild-type seed dispersion directly before interpreting sub-ångström movements in predicted structures.
+
+## 04 · Compare each displacement with its own sham {#figure-5}
+
+**Rationale / Thought.** The last comparison keeps a crystal pair and template mode fixed. For each pair we subtract the median distance between three wild-type seeds. We then examine loop error in two alignment frames and compare six predictors on common PDBs.
+
+```{r unified-shams}
+tbl(select(physics$off, contrast, n_pairs, median_difference, component_ci_lo, component_ci_hi,
+           component_exact_p), "Templates-OFF paired CDR3 shifts (Å) and component-level inference", 5)
+```
+
+```{r publication-five, echo=FALSE, fig.cap="Figure 5. Paired template shams, regional alignment frames and six-predictor cutoff comparison."}
+publication_figure(5)
+```
+
+**What do we see?** Across 24 pairs the median crystal shift lies 0.761 Å below sham, while the AF3 shift lies 0.116 Å above it. On 269 PDBs, receptor alignment localizes greater error to CDR3 than to germline loops. On the 242 common PDBs, every predictor has a larger median CDR3 error after cutoff. The [energy and coordinate report](04_thermodynamic_cycles_and_template_memorization.html) supplies both exact paired tests and the 16-PDB backbone-angle audit.
+
+**Decision point:** Interpret a successful pairing prediction at the resolution the assay measures. An ordering of preferred ligands, a quantitative coupling energy and a reproducible displacement of a loop each require a different control.

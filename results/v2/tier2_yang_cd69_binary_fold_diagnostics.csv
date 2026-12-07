@@ -1,0 +1,213 @@
+scheme,fold,validation_block,stage,n_train_tetrads,train_tetrads_sha12,n_test_tetrads,test_tetrads_sha12,shared_receptors,shared_peptides,shared_motifs,shared_corners,cohort
+both,"(('AS3.1', 'AS4.2'), (1, 9))",outer,outer,10,a120bf545b88,1,080a9ed42855,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.2'), (6, 9))",outer,outer,0,4f53cda18c2b,1,d0bca111f862,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.3'), (0, 7))",outer,outer,10,4d748229f35e,1,038966de9f6b,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.3'), (1, 7))",outer,outer,0,4f53cda18c2b,2,d4c7a98da554,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.3'), (2, 7))",outer,outer,10,4d748229f35e,1,06d033ece664,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (1,))",outer,outer,6,a763c3c79bf5,4,6eb5779c7dea,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (1, 3))",outer,outer,6,a763c3c79bf5,4,b814ecda855a,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (1, 4))",outer,outer,6,a763c3c79bf5,8,3e415b692d63,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (1, 6))",outer,outer,3,f867b5b00e22,2,3c43ed982290,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (1, 7))",outer,outer,3,85c9eb1f4d56,2,032f5277c0a5,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (1, 8))",outer,outer,6,a763c3c79bf5,2,71936d448221,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (1, 9))",outer,outer,4,543cf307182d,2,7bd9e78ded8a,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (1, 10))",outer,outer,6,a763c3c79bf5,2,3614bb84fb7c,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (3, 6))",outer,outer,4,3d45f9363978,2,c1383f40f6d2,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (4, 6))",outer,outer,4,3d45f9363978,4,b2c75ab74c84,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (6, 7))",outer,outer,0,4f53cda18c2b,1,5c43cd9d0adb,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (6, 8))",outer,outer,4,3d45f9363978,1,49e165525ebd,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (6, 9))",outer,outer,3,319c56d288f5,1,3db4e2d15128,0,0,0,0,all4
+both,"(('AS3.1', 'AS4.4'), (6, 10))",outer,outer,4,3d45f9363978,1,b022d439d70b,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.3'), (0, 6))",outer,outer,24,0679d3519be3,1,b86b1ea11b28,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.3'), (0, 7))",outer,outer,33,415af899fd3d,1,5c35ba057b0d,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.3'), (1, 6))",outer,outer,0,4f53cda18c2b,1,5c441ccce965,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.3'), (1, 7))",outer,outer,9,568e68cea227,1,23b199acaa03,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.3'), (2, 6))",outer,outer,24,0679d3519be3,1,cdbfc2af0d53,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.3'), (2, 7))",outer,outer,33,415af899fd3d,1,c6525896684c,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.3'), (6, 9))",outer,outer,22,a2430f981044,1,9864bbf4575c,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.3'), (7, 9))",outer,outer,30,12f283ae40e6,1,5ab8ca08b0c3,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.4'), (1,))",outer,outer,2,18b058689d01,2,8f72463facf9,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.4'), (1, 3))",outer,outer,2,18b058689d01,2,baf893788493,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.4'), (1, 4))",outer,outer,2,18b058689d01,4,ccefdfd1e5cd,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.4'), (1, 7))",outer,outer,0,4f53cda18c2b,1,236152a2723c,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.4'), (1, 8))",outer,outer,2,18b058689d01,1,0494aeb56d68,0,0,0,0,all4
+both,"(('AS4.2', 'AS4.4'), (1, 10))",outer,outer,2,18b058689d01,1,b3fdec1080bd,0,0,0,0,all4
+both,"(('AS4.3', 'AS4.4'), (0, 6))",outer,outer,1,080a9ed42855,1,9adb1464d8e0,0,0,0,0,all4
+both,"(('AS4.3', 'AS4.4'), (1, 6))",outer,outer,0,4f53cda18c2b,2,2c65c1969ad8,0,0,0,0,all4
+both,"(('AS4.3', 'AS4.4'), (2, 6))",outer,outer,1,080a9ed42855,1,c713558bfa07,0,0,0,0,all4
+both,"(('AS4.3', 'AS4.4'), (3, 6))",outer,outer,1,080a9ed42855,2,28880c018b3f,0,0,0,0,all4
+both,"(('AS4.3', 'AS4.4'), (4, 6))",outer,outer,1,080a9ed42855,4,449b3c70940d,0,0,0,0,all4
+both,"(('AS4.3', 'AS4.4'), (6, 8))",outer,outer,1,080a9ed42855,1,8fc9a0314c33,0,0,0,0,all4
+both,"(('AS4.3', 'AS4.4'), (6, 9))",outer,outer,0,4f53cda18c2b,1,38f4dadcf722,0,0,0,0,all4
+both,"(('AS4.3', 'AS4.4'), (6, 10))",outer,outer,1,080a9ed42855,1,8b303d7783c7,0,0,0,0,all4
+receptor,"('AS3.1', 'AS4.2')",outer,outer,13,bb1f78a9c779,2,463f2998327e,0,2,3,0,all4
+receptor,"('AS3.1', 'AS4.3')",outer,outer,11,419b6eb15d7c,4,dd5bfce51356,0,2,2,0,all4
+receptor,"('AS3.1', 'AS4.4')",outer,outer,8,025b18adf784,36,04d78e22b912,0,4,4,0,all4
+receptor,"('AS4.2', 'AS4.3')",outer,outer,36,04d78e22b912,8,025b18adf784,0,4,4,0,all4
+receptor,"('AS4.2', 'AS4.4')",outer,outer,4,dd5bfce51356,11,419b6eb15d7c,0,2,2,0,all4
+receptor,"('AS4.3', 'AS4.4')",outer,outer,2,463f2998327e,13,bb1f78a9c779,0,2,3,0,all4
+motif,"(0, 6)",outer,outer,42,9e3e136ecfc5,2,ec6e0a978148,3,0,0,0,all4
+motif,"(0, 6)","(0, 1)",inner,2,659ef9c266b8,15,61bd3942fa80,2,0,0,0,all4
+motif,"(0, 6)","(1,)",inner,2,659ef9c266b8,9,0199ec945ee9,2,0,0,0,all4
+motif,"(0, 6)","motifs (1, 10)",inner,3,626609c4ff22,3,fd87c9527c39,2,0,0,0,all4
+motif,"(0, 6)","motifs (1, 3)",inner,3,626609c4ff22,6,f350bee54f9b,2,0,0,0,all4
+motif,"(0, 6)","motifs (7, 9)",inner,30,e540595e3f2b,1,5ab8ca08b0c3,1,0,0,0,all4
+motif,"(0, 6)","(2, 3)",inner,24,5ea2e82c35fe,2,659ef9c266b8,2,0,0,0,all4
+motif,"(0, 7)",outer,outer,60,28b672cf2a43,2,b0acd111a914,3,0,0,0,all4
+motif,"(0, 7)","(0, 1)",inner,8,3c686b83f066,15,61bd3942fa80,3,0,0,0,all4
+motif,"(0, 7)","(0, 2)",inner,15,4b5ddc402fb9,10,420ac9fc4d24,2,0,0,0,all4
+motif,"(0, 7)","(1,)",inner,18,7a8f20c6176e,9,0199ec945ee9,3,0,0,0,all4
+motif,"(0, 7)","motifs (1, 10)",inner,20,62e080ae035d,3,fd87c9527c39,3,0,0,0,all4
+motif,"(0, 7)","motifs (6, 9)",inner,30,e540595e3f2b,4,977b51508d9e,3,0,0,0,all4
+motif,"(0, 7)","(1, 3)",inner,14,4864c99e16c5,6,f350bee54f9b,3,0,0,0,all4
+motif,"(0, 7)","(2,)",inner,30,c55d6cc7648b,4,2ef40eed5727,3,0,0,0,all4
+motif,"(0, 7)","(2, 3)",inner,24,5ea2e82c35fe,4,5e88b7f16b3c,2,0,0,0,all4
+motif,"(1,)",outer,outer,30,1aece26732ee,6,3967129c9743,3,0,0,0,all4
+motif,"(1,)","(0, 2)",inner,1,5ab8ca08b0c3,12,b3a5f7ef902b,2,0,0,0,all4
+motif,"(1,)","(0, 3)",inner,8,e75e57b32754,2,b0acd111a914,3,0,0,0,all4
+motif,"(1,)","(1, 2)",inner,2,b0acd111a914,4,977b51508d9e,3,0,0,0,all4
+motif,"(1,)","(1, 3)",inner,16,92d1dd477dec,1,5ab8ca08b0c3,2,0,0,0,all4
+motif,"(1,)","(2,)",inner,3,88ba9a55eacd,4,2ef40eed5727,3,0,0,0,all4
+motif,"(1,)","motifs (2, 7)",inner,22,bc5ed02ca366,2,659ef9c266b8,3,0,0,0,all4
+motif,"(1,)","motifs (3, 6)",inner,5,17b62271eb65,4,5e88b7f16b3c,2,0,0,0,all4
+motif,"(1, 3)",outer,outer,26,c55f1f1163bd,6,f350bee54f9b,3,0,0,0,all4
+motif,"(1, 3)","(0, 2)",inner,1,5ab8ca08b0c3,12,b3a5f7ef902b,2,0,0,0,all4
+motif,"(1, 3)","(0, 3)",inner,8,e75e57b32754,2,b0acd111a914,3,0,0,0,all4
+motif,"(1, 3)","(1, 2)",inner,2,b0acd111a914,4,977b51508d9e,3,0,0,0,all4
+motif,"(1, 3)","(1, 3)",inner,16,92d1dd477dec,1,5ab8ca08b0c3,2,0,0,0,all4
+motif,"(1, 3)","(2,)",inner,3,88ba9a55eacd,4,2ef40eed5727,3,0,0,0,all4
+motif,"(1, 3)","motifs (2, 7)",inner,18,b6586cf02874,2,659ef9c266b8,3,0,0,0,all4
+motif,"(1, 4)",outer,outer,22,bde46b022cd8,12,7e23bc400ab0,3,0,0,0,all4
+motif,"(1, 4)","(0, 2)",inner,1,5ab8ca08b0c3,4,8455d990cfe7,2,0,0,0,all4
+motif,"(1, 4)","(0, 3)",inner,8,e75e57b32754,2,b0acd111a914,3,0,0,0,all4
+motif,"(1, 4)","(1, 2)",inner,2,b0acd111a914,4,977b51508d9e,3,0,0,0,all4
+motif,"(1, 4)","(1, 3)",inner,8,5abad2b63116,1,5ab8ca08b0c3,2,0,0,0,all4
+motif,"(1, 4)","(2,)",inner,3,88ba9a55eacd,4,2ef40eed5727,3,0,0,0,all4
+motif,"(1, 4)","motifs (2, 7)",inner,14,30c4c653a7b3,2,659ef9c266b8,3,0,0,0,all4
+motif,"(1, 4)","motifs (3, 6)",inner,5,17b62271eb65,4,5e88b7f16b3c,2,0,0,0,all4
+motif,"(1, 6)",outer,outer,5,17b62271eb65,5,29e83601ad36,3,0,0,0,all4
+motif,"(1, 7)",outer,outer,24,40456a724407,6,413e871de300,4,0,0,0,all4
+motif,"(1, 8)",outer,outer,28,61e7e0785503,3,c4a5d872786a,3,0,0,0,all4
+motif,"(1, 8)","(0, 2)",inner,1,5ab8ca08b0c3,10,799fa41ca33a,2,0,0,0,all4
+motif,"(1, 8)","(0, 3)",inner,8,e75e57b32754,2,b0acd111a914,3,0,0,0,all4
+motif,"(1, 8)","(1, 2)",inner,2,b0acd111a914,4,977b51508d9e,3,0,0,0,all4
+motif,"(1, 8)","(1, 3)",inner,14,dfe6adb6ac47,1,5ab8ca08b0c3,2,0,0,0,all4
+motif,"(1, 8)","(2,)",inner,3,88ba9a55eacd,4,2ef40eed5727,3,0,0,0,all4
+motif,"(1, 8)","motifs (2, 7)",inner,20,276b02c249e2,2,659ef9c266b8,3,0,0,0,all4
+motif,"(1, 8)","motifs (3, 6)",inner,5,17b62271eb65,4,5e88b7f16b3c,2,0,0,0,all4
+motif,"(1, 9)",outer,outer,25,f1c5c46495dc,3,dcbe8fb812b6,3,0,0,0,all4
+motif,"(1, 9)","motifs (0, 6)",inner,2,659ef9c266b8,2,ec6e0a978148,2,0,0,0,all4
+motif,"(1, 9)","motifs (4, 6)",inner,4,df65bb40201d,8,8581d4efd6d8,2,0,0,0,all4
+motif,"(1, 9)","motifs (6, 8)",inner,4,df65bb40201d,2,f5ec971e52ae,2,0,0,0,all4
+motif,"(1, 9)","(0, 3)",inner,4,2ef40eed5727,2,b0acd111a914,3,0,0,0,all4
+motif,"(1, 9)","(2,)",inner,2,b0acd111a914,4,2ef40eed5727,3,0,0,0,all4
+motif,"(1, 9)","motifs (2, 7)",inner,18,0b26bd0adf50,2,659ef9c266b8,3,0,0,0,all4
+motif,"(1, 9)","motifs (3, 6)",inner,4,df65bb40201d,4,5e88b7f16b3c,2,0,0,0,all4
+motif,"(1, 10)",outer,outer,28,1fc6aef0a3ef,3,fd87c9527c39,3,0,0,0,all4
+motif,"(1, 10)","(0, 2)",inner,1,5ab8ca08b0c3,12,b3a5f7ef902b,2,0,0,0,all4
+motif,"(1, 10)","(0, 3)",inner,6,f49752aaf88c,2,b0acd111a914,3,0,0,0,all4
+motif,"(1, 10)","(1, 2)",inner,2,b0acd111a914,4,977b51508d9e,3,0,0,0,all4
+motif,"(1, 10)","(1, 3)",inner,14,98322bff87a6,1,5ab8ca08b0c3,2,0,0,0,all4
+motif,"(1, 10)","(2,)",inner,3,88ba9a55eacd,2,b370791f32a8,2,0,0,0,all4
+motif,"(1, 10)","motifs (2, 7)",inner,20,8b41893e99ae,2,659ef9c266b8,3,0,0,0,all4
+motif,"(1, 10)","motifs (3, 6)",inner,5,17b62271eb65,4,5e88b7f16b3c,2,0,0,0,all4
+motif,"(2, 6)",outer,outer,42,043c84eba449,2,b370791f32a8,3,0,0,0,all4
+motif,"(2, 6)","motifs (1, 4)",inner,3,88ba9a55eacd,12,7e23bc400ab0,2,0,0,0,all4
+motif,"(2, 6)","motifs (1, 8)",inner,3,88ba9a55eacd,3,c4a5d872786a,2,0,0,0,all4
+motif,"(2, 6)","(0, 3)",inner,12,e6d61c4d0e26,2,b0acd111a914,2,0,0,0,all4
+motif,"(2, 6)","(1,)",inner,2,b0acd111a914,9,0199ec945ee9,2,0,0,0,all4
+motif,"(2, 6)","(1, 2)",inner,2,b0acd111a914,3,fd87c9527c39,2,0,0,0,all4
+motif,"(2, 6)","motifs (1, 3)",inner,3,88ba9a55eacd,6,f350bee54f9b,2,0,0,0,all4
+motif,"(2, 6)","motifs (7, 9)",inner,30,e540595e3f2b,1,5ab8ca08b0c3,1,0,0,0,all4
+motif,"(2, 7)",outer,outer,60,3d86ce923366,2,659ef9c266b8,3,0,0,0,all4
+motif,"(2, 7)","(0, 1)",inner,6,f15b4c18b1a9,15,61bd3942fa80,2,0,0,0,all4
+motif,"(2, 7)","(0, 2)",inner,15,4b5ddc402fb9,12,b3a5f7ef902b,3,0,0,0,all4
+motif,"(2, 7)","(1,)",inner,18,0b26bd0adf50,9,0199ec945ee9,3,0,0,0,all4
+motif,"(2, 7)","motifs (1, 10)",inner,20,8b41893e99ae,3,fd87c9527c39,3,0,0,0,all4
+motif,"(2, 7)","motifs (6, 9)",inner,30,e540595e3f2b,4,977b51508d9e,3,0,0,0,all4
+motif,"(2, 7)","(1, 3)",inner,14,9df1173923e1,6,f350bee54f9b,3,0,0,0,all4
+motif,"(2, 7)","(2,)",inner,30,c55d6cc7648b,2,5ce2a207ef8f,2,0,0,0,all4
+motif,"(2, 7)","(2, 3)",inner,24,5ea2e82c35fe,4,5e88b7f16b3c,2,0,0,0,all4
+motif,"(3, 6)",outer,outer,38,6f14ec14acb7,4,5e88b7f16b3c,3,0,0,0,all4
+motif,"(3, 6)","(0, 1)",inner,2,659ef9c266b8,15,61bd3942fa80,2,0,0,0,all4
+motif,"(3, 6)","(0, 3)",inner,12,e6d61c4d0e26,2,b0acd111a914,2,0,0,0,all4
+motif,"(3, 6)","(1,)",inner,4,df65bb40201d,9,0199ec945ee9,2,0,0,0,all4
+motif,"(3, 6)","(1, 2)",inner,2,b0acd111a914,3,fd87c9527c39,2,0,0,0,all4
+motif,"(3, 6)","motifs (7, 9)",inner,24,220d29558fc1,1,5ab8ca08b0c3,1,0,0,0,all4
+motif,"(3, 6)","(2, 3)",inner,24,5ea2e82c35fe,2,659ef9c266b8,2,0,0,0,all4
+motif,"(4, 6)",outer,outer,32,b7124d56bc4e,8,8581d4efd6d8,3,0,0,0,all4
+motif,"(4, 6)","(0, 1)",inner,2,659ef9c266b8,3,c4a5d872786a,2,0,0,0,all4
+motif,"(4, 6)","(0, 3)",inner,12,e6d61c4d0e26,2,b0acd111a914,2,0,0,0,all4
+motif,"(4, 6)","(1,)",inner,4,df65bb40201d,9,0199ec945ee9,2,0,0,0,all4
+motif,"(4, 6)","(1, 2)",inner,2,b0acd111a914,3,fd87c9527c39,2,0,0,0,all4
+motif,"(4, 6)","motifs (1, 3)",inner,5,17b62271eb65,6,f350bee54f9b,2,0,0,0,all4
+motif,"(4, 6)","motifs (7, 9)",inner,18,33fcbc699ee1,1,5ab8ca08b0c3,1,0,0,0,all4
+motif,"(4, 6)","(2, 3)",inner,12,f1f9e8832551,2,659ef9c266b8,2,0,0,0,all4
+motif,"(6, 7)",outer,outer,33,0f3b6e29d385,1,5c43cd9d0adb,2,0,0,0,all4
+motif,"(6, 8)",outer,outer,41,c84c7a433c54,2,f5ec971e52ae,3,0,0,0,all4
+motif,"(6, 8)","(0, 1)",inner,2,659ef9c266b8,12,7e23bc400ab0,2,0,0,0,all4
+motif,"(6, 8)","(0, 3)",inner,12,e6d61c4d0e26,2,b0acd111a914,2,0,0,0,all4
+motif,"(6, 8)","(1,)",inner,4,df65bb40201d,9,0199ec945ee9,2,0,0,0,all4
+motif,"(6, 8)","(1, 2)",inner,2,b0acd111a914,3,fd87c9527c39,2,0,0,0,all4
+motif,"(6, 8)","motifs (1, 3)",inner,5,17b62271eb65,6,f350bee54f9b,2,0,0,0,all4
+motif,"(6, 8)","motifs (7, 9)",inner,27,e995923903b4,1,5ab8ca08b0c3,1,0,0,0,all4
+motif,"(6, 8)","(2, 3)",inner,21,64226304a1d8,2,659ef9c266b8,2,0,0,0,all4
+motif,"(6, 9)",outer,outer,40,a9280bc5c4e8,4,977b51508d9e,4,0,0,0,all4
+motif,"(6, 9)","(0, 1)",inner,2,659ef9c266b8,15,61bd3942fa80,2,0,0,0,all4
+motif,"(6, 9)","(0, 3)",inner,9,32af813ecb20,2,b0acd111a914,2,0,0,0,all4
+motif,"(6, 9)","(1,)",inner,4,df65bb40201d,6,3967129c9743,2,0,0,0,all4
+motif,"(6, 9)","(1, 2)",inner,2,b0acd111a914,3,fd87c9527c39,2,0,0,0,all4
+motif,"(6, 9)","motifs (1, 3)",inner,4,df65bb40201d,6,f350bee54f9b,2,0,0,0,all4
+motif,"(6, 9)","(2, 3)",inner,21,6eca0225d4ea,2,659ef9c266b8,2,0,0,0,all4
+motif,"(6, 10)",outer,outer,41,688954561e11,2,5ce2a207ef8f,3,0,0,0,all4
+motif,"(6, 10)","(0, 1)",inner,2,659ef9c266b8,15,61bd3942fa80,2,0,0,0,all4
+motif,"(6, 10)","(0, 3)",inner,9,0199ec945ee9,2,b0acd111a914,2,0,0,0,all4
+motif,"(6, 10)","(1,)",inner,4,df65bb40201d,9,0199ec945ee9,2,0,0,0,all4
+motif,"(6, 10)","motifs (1, 3)",inner,5,17b62271eb65,6,f350bee54f9b,2,0,0,0,all4
+motif,"(6, 10)","motifs (7, 9)",inner,27,44ac380df592,1,5ab8ca08b0c3,1,0,0,0,all4
+motif,"(6, 10)","(2, 3)",inner,24,5ea2e82c35fe,2,659ef9c266b8,2,0,0,0,all4
+motif,"(7, 9)",outer,outer,55,fb4244f51d7d,1,5ab8ca08b0c3,2,0,0,0,all4
+motif,"(7, 9)","(0, 1)",inner,8,3c686b83f066,15,61bd3942fa80,3,0,0,0,all4
+motif,"(7, 9)","(0, 2)",inner,12,a43a09482884,12,b3a5f7ef902b,3,0,0,0,all4
+motif,"(7, 9)","(1,)",inner,20,d146793d8a35,6,3967129c9743,3,0,0,0,all4
+motif,"(7, 9)","motifs (1, 10)",inner,18,72a4f645f172,3,fd87c9527c39,3,0,0,0,all4
+motif,"(7, 9)","(1, 3)",inner,16,92d1dd477dec,6,f350bee54f9b,3,0,0,0,all4
+motif,"(7, 9)","(2,)",inner,27,44ac380df592,4,2ef40eed5727,3,0,0,0,all4
+motif,"(7, 9)","(2, 3)",inner,21,6eca0225d4ea,4,5e88b7f16b3c,2,0,0,0,all4
+both,"(('AS3.1', 'AS4.2'), (1, 9))",outer,outer,0,4f53cda18c2b,1,080a9ed42855,0,0,0,0,construct3
+both,"(('AS3.1', 'AS4.2'), (6, 9))",outer,outer,0,4f53cda18c2b,1,d0bca111f862,0,0,0,0,construct3
+both,"(('AS3.1', 'AS4.3'), (0, 7))",outer,outer,0,4f53cda18c2b,1,038966de9f6b,0,0,0,0,construct3
+both,"(('AS3.1', 'AS4.3'), (1, 7))",outer,outer,0,4f53cda18c2b,2,d4c7a98da554,0,0,0,0,construct3
+both,"(('AS3.1', 'AS4.3'), (2, 7))",outer,outer,0,4f53cda18c2b,1,06d033ece664,0,0,0,0,construct3
+both,"(('AS4.2', 'AS4.3'), (0, 6))",outer,outer,0,4f53cda18c2b,1,fe94b827f045,0,0,0,0,construct3
+both,"(('AS4.2', 'AS4.3'), (0, 7))",outer,outer,0,4f53cda18c2b,1,589ffd3acf52,0,0,0,0,construct3
+both,"(('AS4.2', 'AS4.3'), (1, 6))",outer,outer,0,4f53cda18c2b,1,41164c427f4c,0,0,0,0,construct3
+both,"(('AS4.2', 'AS4.3'), (1, 7))",outer,outer,0,4f53cda18c2b,1,568f15e9fe7b,0,0,0,0,construct3
+both,"(('AS4.2', 'AS4.3'), (2, 6))",outer,outer,0,4f53cda18c2b,1,a8f2ecf6c811,0,0,0,0,construct3
+both,"(('AS4.2', 'AS4.3'), (2, 7))",outer,outer,0,4f53cda18c2b,1,16390873ae6b,0,0,0,0,construct3
+both,"(('AS4.2', 'AS4.3'), (6, 9))",outer,outer,0,4f53cda18c2b,1,95bce61a71a7,0,0,0,0,construct3
+both,"(('AS4.2', 'AS4.3'), (7, 9))",outer,outer,0,4f53cda18c2b,1,525ec3b5ad9a,0,0,0,0,construct3
+receptor,"('AS3.1', 'AS4.2')",outer,outer,0,4f53cda18c2b,2,463f2998327e,0,0,0,0,construct3
+receptor,"('AS3.1', 'AS4.3')",outer,outer,0,4f53cda18c2b,4,dd5bfce51356,0,0,0,0,construct3
+receptor,"('AS4.2', 'AS4.3')",outer,outer,0,4f53cda18c2b,8,c3f56fb6f904,0,0,0,0,construct3
+motif,"(0, 6)",outer,outer,7,b057238e4067,1,fe94b827f045,2,0,0,0,construct3
+motif,"(0, 6)","(1,)",inner,2,6ea69f0e005d,1,080a9ed42855,2,0,0,0,construct3
+motif,"(0, 6)","(2, 3)",inner,1,080a9ed42855,2,6ea69f0e005d,2,0,0,0,construct3
+motif,"(0, 7)",outer,outer,5,b509b23acae2,2,000c0d23d1b3,3,0,0,0,construct3
+motif,"(0, 7)","(1,)",inner,1,a8f2ecf6c811,1,080a9ed42855,1,0,0,0,construct3
+motif,"(0, 7)","(2,)",inner,1,080a9ed42855,1,a8f2ecf6c811,1,0,0,0,construct3
+motif,"(1, 6)",outer,outer,5,46c73a3751f0,1,41164c427f4c,2,0,0,0,construct3
+motif,"(1, 7)",outer,outer,4,ada730f0b557,3,3837d99c89e1,3,0,0,0,construct3
+motif,"(1, 9)",outer,outer,6,d676e0faf64f,1,080a9ed42855,2,0,0,0,construct3
+motif,"(1, 9)","motifs (0, 6)",inner,2,6ea69f0e005d,1,fe94b827f045,2,0,0,0,construct3
+motif,"(1, 9)","(0, 3)",inner,1,a8f2ecf6c811,2,000c0d23d1b3,2,0,0,0,construct3
+motif,"(1, 9)","(2,)",inner,2,000c0d23d1b3,1,a8f2ecf6c811,2,0,0,0,construct3
+motif,"(1, 9)","motifs (2, 7)",inner,1,fe94b827f045,2,6ea69f0e005d,2,0,0,0,construct3
+motif,"(2, 6)",outer,outer,7,eb1cfdcd09ea,1,a8f2ecf6c811,2,0,0,0,construct3
+motif,"(2, 6)","(0, 3)",inner,1,080a9ed42855,2,000c0d23d1b3,2,0,0,0,construct3
+motif,"(2, 6)","(1,)",inner,2,000c0d23d1b3,1,080a9ed42855,2,0,0,0,construct3
+motif,"(2, 7)",outer,outer,5,3c5c8bd3611a,2,6ea69f0e005d,3,0,0,0,construct3
+motif,"(2, 7)","(0, 2)",inner,1,080a9ed42855,1,fe94b827f045,1,0,0,0,construct3
+motif,"(2, 7)","(1,)",inner,1,fe94b827f045,1,080a9ed42855,1,0,0,0,construct3
+motif,"(6, 9)",outer,outer,7,2fce498ef03c,2,c6f540bff75f,3,0,0,0,construct3
+motif,"(7, 9)",outer,outer,3,ef6b8aadf308,1,525ec3b5ad9a,2,0,0,0,construct3
