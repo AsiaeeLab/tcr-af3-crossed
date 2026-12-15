@@ -19,7 +19,9 @@ This repository accompanies our manuscript on crossed structural specificity ben
 
 ## Figures and walkthroughs
 
-The rendered HTML reports open offline. The [executive index](notebooks/00_index.html) explains the biological and mathematical questions and maps Figures 1–5, Tables 1–2 and Tables S1–S13 to their analyses. The [unified walkthrough](notebooks/eda_walkthrough.html) includes all five publication figures.
+The manuscript opens with the [crossed-comparison workflow (Figure 1)](figures/fig_crossed_workflow.pdf). Figures 2–6 cover [partner baselines](figures/fig1_identifiability_concept.pdf), [repertoire tetrads](figures/fig2_repertoire_cycles.pdf), [fixed-HLA assays](figures/fig3_wang_b27_gain.pdf), [soluble energetic coupling](figures/fig4_biophysical_cycles.pdf), and [crystal displacements and loop errors](figures/fig5_template_ablation.pdf). The [graphical abstract](figures/graphical_abstract.pdf) summarizes the study.
+
+The rendered HTML reports open offline. The [executive index](notebooks/00_index.html) and [unified walkthrough](notebooks/eda_walkthrough.html) use the earlier numbering for the five results figures. Figures 1–5 in those reports correspond to Figures 2–6 in the manuscript.
 
 1. [Data loading and graph QC](notebooks/01_data_loading_and_bipartite_graph_qc.html) parses the deposited v2 tables, reconciles the corrected Class II workbook with the legacy release and records cohort denominators.
 2. [Bipartite identifiability and repertoire projection](notebooks/02_bipartite_identifiability_and_repertoire_projection.html) checks all 17 S2 rows, score scales, same-HLA tetrads and allele-level uncertainty.
@@ -48,7 +50,7 @@ make figures
 make report
 ```
 
-The figure entrypoint runs the v2 renderer, writes PDF, SVG and 300-dpi PNG for each of the six figures, and refreshes `RESULTS_DIR/MASTER_RESULTS_SUMMARY.md`. If a sibling `paper/main.tex` exists it checks the manuscript estimates. If `paper/figures/` exists it also publishes the figure set there.
+The figure entrypoint runs the v2 renderer, writes PDF, SVG and 300-dpi PNG for all six main figures and the graphical abstract, and refreshes `RESULTS_DIR/MASTER_RESULTS_SUMMARY.md`. If a sibling `paper/main.tex` exists it checks the manuscript estimates. If `paper/figures/` exists it also publishes the figure set there.
 
 The report target renders stages 01, 02, 03 and 04 in dependency order, followed by the index and unified walkthrough. The stages exchange four compact `step01_*` through `step04_*` files in `RESULTS_DIR/derived/`. Set `DATA_DIR`, `PROCESSED_DIR`, `RESULTS_DIR` and `FIGURES_DIR` to select different roots. A custom results tree needs the v2 tables plus the historical repertoire, adjudication and audit inputs. Keep `PROCESSED_DIR` pointed at the supplied `data/processed` when `DATA_DIR` contains only raw downloads.
 
@@ -96,7 +98,7 @@ tcr-af3-crossed/
 │   ├── repertoire/               # Phase 1 Woods-Altin & IMMREP23 decompositions
 │   ├── adjudication/             # Wang-Garcia, ATLAS, DynaTPH, and TCR3d outputs
 │   └── audit_r1/                 # Provenance ledgers, BH q-values, and comparator tables
-├── figures/                      # Publication Figures 1-5 and Graphical Abstract
+├── figures/                      # Publication Figures 1–6 and graphical abstract
 ├── src/                          # Core Python modules
 ├── scripts/                      # Download, preprocessing, analysis, and plotting entrypoints
 ├── tests/                        # Unit tests for identifiability, cross-fitting, and 3D features

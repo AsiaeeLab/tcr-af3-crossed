@@ -18,24 +18,24 @@ def test_deposited_headlines():
 @pytest.mark.parametrize(
     "source,old,new,metric",
     [
-        ("main.tex", "0.958 on MHC-matched", "0.959 on MHC-matched", "mhc_auc"),
+        ("main.tex", "AUROC 0.763--0.958", "AUROC 0.763--0.959", "mhc_auc"),
         ("supplement.tex", "0.715 &", "0.731 &", "wang_single_top"),
         (
             "main.tex",
-            "0.802 receiver operating",
-            "0.803 receiver operating",
+            "0.802 symmetrized AUROC",
+            "0.803 symmetrized AUROC",
             "trap_pae_top_auc",
         ),
         (
             "main.tex",
-            "56 constructs, adding",
-            "52 constructs, adding",
+            "56 constructs, 52 incremental; 46 cycles across 113 unique",
+            "52 constructs, 52 incremental; 46 cycles across 113 unique",
             "skempi_total_corners",
         ),
         (
             "main.tex",
-            "52 incremental;",
-            "56 incremental;",
+            "52 incremental; 46 cycles across 113 constructs total",
+            "56 incremental; 46 cycles across 113 constructs total",
             "skempi_incremental_corners",
         ),
         ("tables/table1_cohorts.tex", "900 uniform-", "899 uniform-", "trap_n"),
@@ -52,8 +52,18 @@ def test_deposited_headlines():
             "trap_paired_half_tie_ci_lo",
         ),
         ("supplement.tex", "Top 0.807", "Top 0.818", "trap_chain_top_auc"),
-        ("main.tex", r"17.22\,pp", r"17.23\,pp", "yang_all4_motif_top_seq3_rmse"),
-        ("main.tex", r"18.26\,pp", r"18.25\,pp", "yang_construct3_motif_top_seq3_rmse"),
+        (
+            "supplement.tex",
+            "Unseen motif & Top & 18.06 & 17.22",
+            "Unseen motif & Top & 18.06 & 17.23",
+            "yang_all4_motif_top_seq3_rmse",
+        ),
+        (
+            "main.tex",
+            r"$\mathrm{seq3}$ 18.26\,pp",
+            r"$\mathrm{seq3}$ 18.25\,pp",
+            "yang_construct3_motif_top_seq3_rmse",
+        ),
         (
             "supplement.tex",
             "Acc.\\ $[100.0, 100.0]",
@@ -161,6 +171,14 @@ def test_rounding_sign_and_scientific_exponent():
     assert check_passage(["Effect -.760 Å (P=2.3e-6)"], claim, metrics)
     assert check_passage(["Effect -.761 Å (P=2.3e-5)"], claim, metrics)
     assert check_passage(["Effect +.761 Å (P=2.3e-6)"], claim, metrics)
+
+
+def test_prose_bounds_compare_unrounded_estimates():
+    claim = "Fraction above <share:gt> and error below <error:lt> Å"
+    passage = ["Fraction above half and error below 1.2 Å"]
+    assert not check_passage(passage, claim, {"share": 0.5001, "error": 1.1999})
+    errors = check_passage(passage, claim, {"share": 0.5, "error": 1.201})
+    assert [error.split(":")[0] for error in errors] == ["share", "error"]
 
 
 def test_decimal_half_ties_and_missing_or_duplicate_passage():

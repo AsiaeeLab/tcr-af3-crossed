@@ -51,7 +51,7 @@ step_write <- function(i, value) {
 }
 fig_names <- c("fig1_identifiability_concept", "fig2_repertoire_cycles",
                "fig3_wang_b27_gain", "fig4_biophysical_cycles",
-               "fig5_template_ablation", "graphical_abstract")
+               "fig5_template_ablation", "graphical_abstract", "fig_crossed_workflow")
 publication_figure <- function(i) {
   knitr::include_graphics(file.path(figures_dir, paste0(fig_names[i], ".png")), rel_path = FALSE)
 }

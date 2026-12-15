@@ -52,11 +52,55 @@ def repertoire(r):
     for stat in ("fit", "adj"):
         values = 100 * s2["add_" + stat]
         m[stat + "_min"], m[stat + "_max"] = values.min(), values.max()
+    edges = s2.set_index(["cohort", "score"], verify_integrity=True)
+    for label, cohort in [
+        ("mhc", "mhc_matched_classI_only"),
+        ("updated", "mhc_matched_updated"),
+        ("imm", "IMMREP23"),
+        ("iedb1", "IEDB_I"),
+        ("iedb2", "IEDB_II"),
+        ("cresta", "CRESTA"),
+        ("iedb", "IEDB_pooled"),
+    ]:
+        row = edges.loc[(cohort, "pDockQ2" if label == "imm" else "-PAE"), :]
+        for stat in (
+            "edges",
+            "cognates",
+            "raw_auroc",
+            "residual_auroc",
+            "raw_ap",
+            "residual_ap",
+        ):
+            m[f"{label}_{stat}"] = row[stat]
+    m["imm_nonbridge"] = edges.loc[("IMMREP23", "pDockQ2"), "nonbridge"]
+    for label, score in [
+        ("cdr3a", "CDR3a_pLDDT"),
+        ("cdr3b", "CDR3b_pLDDT"),
+        ("hq", "P(HQ)"),
+    ]:
+        m[label + "_loo"] = 100 * edges.loc[("IMMREP23", score), "add_loo"]
+    subtype = r.row(
+        "tier1_woods_cross_reactivity_controls",
+        cohort="cross_reactivity",
+        score="mean_p_tcr_interface_pae",
+    )
+    m.update(
+        subtype_tcrs=subtype.receptors,
+        subtype_ligands=subtype.pmhcs,
+        subtype_pairs=subtype.rows,
+    )
+    cresta = r.csv("tier1_cresta_multifeature")
+    m["cresta_fit_min"] = 100 * cresta.add_fit.min()
+    m["cresta_adj_min"] = 100 * cresta.add_adj.min()
+    m["cresta_scores"] = cresta.score.nunique()
     contact = r.row(
         "tier1_cresta_multifeature", score="mean_p_tcr_interface_contact_prob"
     )
     for stat in ("fit", "adj", "loo"):
         m["contact_" + stat] = 100 * contact["add_" + stat]
+    m["contact_edges"] = contact.edges
+    m["contact_loo_fraction"] = contact.add_loo
+    m["cdr3_loo_min_fraction"] = min(m["cdr3a_loo"], m["cdr3b_loo"]) / 100
     for scale in ("raw", "logit", "probit"):
         m["dock_" + scale] = (
             100
@@ -87,8 +131,16 @@ def repertoire(r):
             m[f"{prefix}_auc_{limit}"] = row["sym_auroc_" + limit]
         counts.append(row.n_tetrads)
     m["discordant"] = sum(counts)
+    m["screen_cohorts"] = len(counts)
+    m["imm_iptm_auc"] = r.row(
+        "tier1_repertoire_tetrads", cohort="IMMREP23", score="ipTM"
+    ).sym_auroc
     m["iedb_n"] = m["iedb1_n"] + m["iedb2_n"]
     by_hla = r.csv("tier1_immrep23_by_allele")
+    m["imm_alleles"] = by_hla.hla.nunique()
+    sampled = by_hla.query("metric == 'pDockQ2' and n_tetrads >= 15")
+    m["allele_acc_min"] = 100 * sampled.sign_accuracy.min()
+    m["allele_acc_max"] = 100 * sampled.sign_accuracy.max()
     for label, key in [("ipsae_acc", "ipSAE"), ("pae_acc", "-PAE")]:
         alleles = by_hla.loc[by_hla.metric == key]
         if alleles.n_tetrads.sum() != m["imm_n"]:
@@ -99,6 +151,7 @@ def repertoire(r):
     iptm = r.row("tier1_immrep23_by_allele", metric="ipTM", **allele)
     m.update(
         b0702_n=dock.n_tetrads,
+        b0702_correct=dock.n_correct,
         b0702_pairs=dock.n_unique_corners,
         b0702_strict=100 * dock.sign_accuracy,
         b0702_half=100 * (dock.n_correct + 0.5 * dock.n_ties) / dock.n_tetrads,
@@ -110,9 +163,11 @@ def repertoire(r):
     assignments = perm["assignments"]
     m["refit_bits"] = perm["observed_bits"]
     m["perms"] = len(assignments)
-    m["refit_p"] = np.mean(
-        [row["oof_bits"] >= perm["observed_bits"] - 1e-12 for row in assignments]
+    m["imm_corners"], m["imm_folds"] = perm["n_corners"], perm["n_folds"]
+    m["refit_extreme"] = sum(
+        row["oof_bits"] >= perm["observed_bits"] - 1e-12 for row in assignments
     )
+    m["refit_p"] = m["refit_extreme"] / m["perms"]
     if (
         m["perms"] != perm["foldwise"]["n_distinct_assignments"]
         or m["refit_p"] != perm["foldwise"]["p_exact"]
@@ -122,7 +177,15 @@ def repertoire(r):
         )
     fixed = r.json("../audit_r1/audit_r1_summary")["sec5_immrep23"]["held_out_scores"]
     m["sign_p"], m["hla_n"] = fixed["p_hla_exact"], fixed["n_hla_components"]
-    iedb = r.json("tier1_iedb_cognate_cycles")["pooled"]
+    m["sign_extreme"] = m["sign_p"] * m["perms"]
+    cycles = r.json("tier1_iedb_cognate_cycles")
+    iedb = cycles["pooled"]
+    m["iedb1_discordant_median"] = cycles["IEDB_I"]["discordant_median_abs"]
+    m["loops_per_cognate"] = iedb["cycle_rank"] / m["iedb_cognates"]
+    m["cognate_pairs_per_loop"] = 1 / m["loops_per_cognate"]
+    m["iedb_median_ratio"] = (
+        iedb["same_hla_cognate_median_abs"] / iedb["discordant_median_abs"]
+    )
     for key in (
         "c4",
         "cycle_rank",
@@ -243,6 +306,47 @@ def panels(r):
     m["f3_n"] = len(selections)
     for selection in ("top", "medoid", "mean5", "probability625"):
         m["f3_" + selection] = selections[selection].median()
+    local = r.row(
+        "tier2_k10_sample_pooling",
+        record="model",
+        selection="mean5",
+        scheme="motif",
+        model="local3",
+    )
+    m["k10_local_mean5"], m["k10_n"] = local.bits, local.n
+    yeast = r.csv("tier2_yeast213_corners_5samples")
+    m.update(
+        yeast_peptides=yeast.peptide.nunique(),
+        yeast_receptors=yeast.receptor.nunique(),
+        yeast_corners=yeast.job_name.nunique(),
+        diffusion_samples=yeast["sample"].nunique(),
+    )
+    for label, batch in [
+        ("historical", "arm_b_wang_k10"),
+        ("new", "b5_tier2_wang_yeast160_768"),
+    ]:
+        subset = yeast.loc[yeast.batch == batch]
+        m["yeast_" + label + "_peptides"] = subset.peptide.nunique()
+        m["yeast_" + label + "_corners"] = subset.job_name.nunique()
+    m["k10_peptides"] = r.json("../audit_r1/audit_r1_summary")["sec6_wang"][
+        "n_peptides"
+    ]
+    m["library_peptides"] = r.json("../adjudication/stage3_adjudication_summary")[
+        "pillar2_arm_b1_wang_yeast"
+    ]["library_scope"]["discordant"]
+    folds = r.csv("tier2_yeast_v2_fold_diagnostics").query(
+        "scheme == 'motif' and stage == 'outer'"
+    )
+    m["yeast_motifs"] = len(
+        {motif for fold in folds.fold.unique() for motif in ast.literal_eval(fold)}
+    )
+    yang = r.csv("tier2_yang_cd69_corners_5samples")
+    m.update(
+        yang_receptors=yang.receptor.nunique(),
+        yang_peptides=yang.peptide.nunique(),
+        yang_corners=yang.job_name.nunique(),
+        yang_crystal_corners=yang.loc[yang.receptor != "AS4.4", "job_name"].nunique(),
+    )
     return m
 
 
@@ -395,6 +499,12 @@ def yang_continuous(r):
                 if not np.isclose(value, reported[stat], atol=1e-10, rtol=0):
                     raise ValueError(f"Stale {prefix}_{name}_{stat} summary")
                 m[f"{prefix}_{name}_{stat}"] = value
+    motif_global_rmse = [
+        m[f"yang_construct3_motif_{selection}_seq_global3_rmse"]
+        for selection in ("top", "medoid", "mean5")
+    ]
+    m["yang_construct3_global_min"] = min(motif_global_rmse)
+    m["yang_construct3_global_max"] = max(motif_global_rmse)
     return m
 
 
@@ -416,6 +526,18 @@ def cycles(r):
         m[label + "_assignments"] = orders[0]
         m[label + "_p"] = assoc.p_max_abs_r.min()
         m[label + "_p_top"] = assoc.loc[assoc.selection == "top", "p_max_abs_r"].min()
+        if label == "atlas":
+            for system, count in top.groupby("system").cycle.nunique().items():
+                m["atlas_n_" + system] = count
+        else:
+            hb = r.row(
+                f"tier3_{source}_shared_wt_v2",
+                record="association",
+                selection="top",
+                feature="c_tcr_mhc_n_hbond_respairs_da35_strict",
+                statistic="signed",
+            )
+            m["skempi_hb_rho"], m["skempi_hb_p"] = hb.rho, hb.p_max_abs_r
     m["skempi_min_p"] = 1 / m["skempi_assignments"]
     m["cycle_n"] = m["atlas_n"] + m["skempi_n"]
     atlas, skempi = vertices["atlas"], vertices["skempi"]
@@ -429,6 +551,8 @@ def cycles(r):
         if r.row(coverage, unit="tier3_" + key).observed != m[key]:
             raise ValueError(f"Tier 3 cycle vertices disagree with coverage for {key}")
     oof = r.csv("tier3_combined46_oof_v2")
+    m["cycle_systems"] = oof.system.nunique()
+    m["cycle_families"] = oof.loc[oof.scheme == "family", "holdout"].nunique()
     for (scheme, selection, model), group in oof.groupby(
         ["scheme", "selection", "model"]
     ):
@@ -461,10 +585,27 @@ def cycles(r):
         surface=sk["sur_median_abs_ddg"],
     )
     m["burial_ratio"] = m["core"] / m["surface"]
+    m.update(
+        pooled_2mut_n=sk["cross_2mut_n"] + sk["within_2mut_n"],
+        matched_2mut_n=sk["matched"]["cross_n"] + sk["matched"]["within_n"],
+    )
+    for side in ("cross", "within"):
+        m["pooled_2mut_" + side] = sk[side + "_2mut_median_abs_dddg"]
+        m["matched_2mut_" + side] = sk["matched"][side + "_median"]
+    m["min_cross_within_ratio"] = min(
+        m[f"{group}_2mut_cross"] / m[f"{group}_2mut_within"]
+        for group in ("pooled", "matched")
+    )
     m["burial_p"] = r.json("../audit_r1/audit_r1_summary")["sec7_8_biophysical"][
         "skempi"
     ]["pdb_cluster_mannwhitney_p"]
     md = r.json("../adjudication/dynatph_crystal_vs_md_summary")
+    m.update(
+        md_total=bio["dynatph_summary"]["n_complexes_descriptor"],
+        md_kd_n=md["n_matched_with_kd"],
+        md_sum_kd_rho=md["spearman_md_sum_vs_log10kd"],
+        md_cryst_kd_rho=md["spearman_cryst_res45_vs_log10kd"],
+    )
     m["md_n"], m["md_rho"] = (
         md["n_matched_crystals"],
         md["spearman_cryst_res45_b_vs_md_sum"],
@@ -473,6 +614,7 @@ def cycles(r):
         row = r.row("tier3_woods_kd_audit", subset=subset, score="31_minus_PAE")
         for key in ("n", "rho", "lo", "hi"):
             m[label + "_" + key] = row[key]
+    m["woods_submicromolar"] = m["woods_n"] - m["phys_n"]
     return m
 
 
@@ -493,6 +635,11 @@ def structures(r):
             m[label + "_components"] = row.n_components
             m[label + "_" + origin] = row.median_difference
             if label == "paired":
+                m[origin + "_ci_lo"], m[origin + "_ci_hi"] = (
+                    row.component_ci_lo,
+                    row.component_ci_hi,
+                )
+                m["component_assignments"] = row.component_assignments
                 m[origin + "_block_p"] = row.component_exact_p
                 m[origin + "_wilcoxon_p"] = row.wilcoxon_exact_p
                 m[origin + "_turnover"] = (
@@ -507,6 +654,30 @@ def structures(r):
     off = r.csv("tier4_crystal_sham_per_pair").query(
         "metric == 'cdr3_ca_rmsd' and mode == 'off'"
     )
+    m["pair_pre"] = (~off.post_cutoff_only).sum()
+    for kind in ("peptide", "tcr"):
+        m["pair_post_" + kind] = (
+            off.post_cutoff_only & (off.pair_class == kind + "_mutant")
+        ).sum()
+    outlier = (
+        r.csv("tier4_crystal_sham_per_pair")
+        .query("pdb_wt == '8YIV' and pdb_mut == '8YJ2' and metric == 'cdr3_ca_rmsd'")
+        .set_index("mode", verify_integrity=True)
+    )
+    m.update(
+        outlier_on=outlier.loc["on", "d_af3"],
+        outlier_off=outlier.loc["off", "d_af3"],
+        outlier_cryst=outlier.loc["off", "d_cryst"],
+    )
+    on = r.row(
+        "tier4_crystal_sham_summary",
+        cohort="expanded_24",
+        subset="all",
+        mode="on",
+        contrast="cryst_minus_sham",
+        metric="cdr3_ca_rmsd",
+    )
+    m["on_cryst"], m["on_cryst_p"] = on.median_difference, on.component_exact_p
     shared = {("9PBG", "9PBH"), ("7N2N", "7N2O")}
     independent = off.loc[~off.set_index(["pdb_wt", "pdb_mut"]).index.isin(shared)]
     for origin in ("cryst", "af3"):
@@ -522,7 +693,20 @@ def structures(r):
     v = region["tcr_v_framework", "post"]
     cdr12 = v.loc[["alpha_cdr1", "alpha_cdr2", "beta_cdr1", "beta_cdr2"]]
     m["germline_min"], m["germline_max"] = cdr12.min(), cdr12.max()
+    m["framework_germline_max"] = max(cdr12.max(), v.alpha_framework, v.beta_framework)
+    m["v_cdr3_min"] = min(v.alpha_cdr3, v.beta_cdr3)
+    groove = region["mhc_groove", "post"]
+    m["groove_framework_min"] = min(groove.alpha_framework, groove.beta_framework)
+    m["groove_cdr3_min"] = min(groove.alpha_cdr3, groove.beta_cdr3)
     m["imgt_n"] = r.csv("tier4_af3_regional_cdr123_per_pdb").pdb_id.nunique()
+    m["groove_mhc"] = region["mhc_groove", "post"]["mhc"]
+    for period in ("pre", "post"):
+        m["imgt_" + period] = r.row(
+            "tier4_af3_regional_cdr123_summary",
+            alignment="mhc_groove",
+            period=period,
+            metric="mhc",
+        ).n
     for chain in ("alpha", "beta"):
         m["v_cdr3_" + chain] = v[chain + "_cdr3"]
         m["groove_cdr3_" + chain] = region["mhc_groove", "post"][chain + "_cdr3"]
@@ -537,8 +721,16 @@ def structures(r):
         index="predictor", columns="metric", values="value"
     )
     mhc = pred.rmsd_MHC_B2M.drop("tfold")
+    cdr3 = frame.query("metric == 'mean_cdr3'").set_index(
+        ["predictor", "period"], verify_integrity=True
+    )
+    for period in ("pre", "post"):
+        m["six_" + period] = cdr3.loc[("af3", period), "n"]
+        for model in ("af3", "boltz2", "chai1"):
+            m[f"{model}_cdr3_{period}"] = cdr3.loc[(model, period), "value"]
     m.update(
         predictors=len(pred),
+        comparators=len(pred.drop("af3")),
         mhc_good=len(mhc),
         mhc_min=mhc.min(),
         mhc_max=mhc.max(),
@@ -546,9 +738,14 @@ def structures(r):
         cdr3_min=pred.mean_cdr3.min(),
         cdr3_max=pred.mean_cdr3.max(),
     )
-    m["six_n"] = (
-        r.csv("tier4_six_predictors_per_pdb").query("common_complete").pdb_id.nunique()
-    )
+    per_pdb = r.csv("tier4_six_predictors_per_pdb")
+    m["six_n"] = per_pdb.query("common_complete").pdb_id.nunique()
+    ensembles = per_pdb.query("selection == 'five_model_median'")
+    model_counts = ensembles.samples_model_number.map(ast.literal_eval).map(len)
+    if model_counts[ensembles.common_complete].nunique() != 1:
+        raise ValueError("Inconsistent ensemble size in the common predictor cohort")
+    m["models_per_pdb"] = model_counts[ensembles.common_complete].iloc[0]
+    m["af3_model_records"] = model_counts[ensembles.predictor == "af3"].sum()
     dihed = (
         r.csv("tier4_woods_boltz_and_dihedrals")
         .query("unit == 'degrees' and period == 'post' and mhc_class == 'I'")
@@ -563,11 +760,30 @@ def structures(r):
     if len(n) != 1:
         raise ValueError("Inconsistent post-cutoff dihedral coverage")
     m["dihedral_n"] = n[0]
+    woods_pairs = r.csv("tier4_woods_boltz_and_dihedrals").query(
+        "model == 'af3_minus_boltz' and metric == 'cdr_rmsd' and cutoff_model == 'af3' "
+        "and selection == 'deposited_rank_zero'"
+    )
+    m["woods_paired_finite"], m["woods_shared_pdbs"] = (
+        woods_pairs.n_finite.sum(),
+        woods_pairs.n_pdb.sum(),
+    )
     return m
 
 
 NUMBER = r"[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?"
-SLOT = re.compile(r"<(-?\w+):(\d+e?)>")
+NUMBER_WORDS = {
+    "two": 2,
+    "four": 4,
+    "seven": 7,
+    "eight": 8,
+    "ten": 10,
+    "twenty": 20,
+    "half": 0.5,
+    "two-fifths": 0.4,
+}
+NUMBER_OR_WORD = "|".join([NUMBER, *sorted(NUMBER_WORDS, key=len, reverse=True)])
+SLOT = re.compile(r"<(-?\w+):(\d+e?|lt|gt)>")
 
 
 def plain_tex(text):
@@ -589,12 +805,13 @@ def plain_tex(text):
 
 
 def check_passage(blocks, template, metrics):
-    """Locate the numeric slots independently of their values, then check rounding."""
+    """Check rounded estimates or strict prose bounds (result lt/gt printed limit)."""
     fragments, slots = [], []
     end = 0
     for slot in SLOT.finditer(template):
         fragments.append(re.escape(template[end : slot.start()]))
-        fragments.append(f"({NUMBER})")
+        number = NUMBER_OR_WORD if slot[2] in ("0", "lt", "gt") else NUMBER
+        fragments.append(f"({number})")
         slots.append(slot.groups())
         end = slot.end()
     fragments.append(re.escape(template[end:]))
@@ -613,6 +830,14 @@ def check_passage(blocks, template, metrics):
         value = metrics[name.lstrip("-")]
         if name.startswith("-"):
             value = -value  # prose can state a positive distance "below" the sham
+        observed = float(NUMBER_WORDS.get(printed, printed))
+        if precision in ("lt", "gt"):
+            valid = value < observed if precision == "lt" else value > observed
+            if not valid:
+                errors.append(
+                    f"{name}: manuscript bound {printed}, computed {value:.12g} in {template}"
+                )
+            continue
         scientific = precision.endswith("e")
         places = int(precision.rstrip("e"))
         # The tables round decimal half ties away from zero (e.g. 56.25% to 56.3%).
@@ -623,7 +848,7 @@ def check_passage(blocks, template, metrics):
             )
         if precision == "0" and not float(value).is_integer():
             raise ValueError(f"Nonintegral count {name} = {value}")
-        if float(printed) != float(expected):
+        if observed != float(expected):
             errors.append(
                 f"{name}: manuscript {printed}, computed {expected} ({value:.12g}) in {template}"
             )

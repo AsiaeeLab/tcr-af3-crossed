@@ -189,13 +189,16 @@ def forest(
 
 
 @lru_cache(maxsize=24)
-def icon_pixels(kind, color, pixel_size, angle):
+def icon_pixels(kind, color, pixel_size, angle, *, upright=False):
     prefix = {"tcr": "tcr_ectodomain", "phla": "phla_complex"}[kind]
     with Image.open(ROOT / "assets" / "fig1a_icons" / f"{prefix}_{color}.png") as im:
         rgba = im.convert("RGBA")
-        cropped = rgba.crop(rgba.getchannel("A").getbbox())
-        # Both originals are upright, with CDR tips down and peptide groove up.
-        oriented = cropped.transpose(Image.Transpose.ROTATE_90)
+        alpha = rgba.getchannel("A")
+        if upright:
+            # Ignore faint pixels outside the ribbons when spacing the interface.
+            oriented = rgba.crop(alpha.point(lambda a: a > 5).getbbox())
+        else:
+            oriented = rgba.crop(alpha.getbbox()).transpose(Image.Transpose.ROTATE_90)
         if angle:
             oriented = oriented.rotate(angle, Image.Resampling.BICUBIC, expand=True)
             oriented = oriented.crop(oriented.getchannel("A").getbbox())
@@ -205,8 +208,8 @@ def icon_pixels(kind, color, pixel_size, angle):
         return np.asarray(small.convert("RGBA"))
 
 
-def icon(p, kind, color, x, y, size, angle=0):
-    pixels = icon_pixels(kind, color, round(size * DPI / 72), angle)
+def icon(p, kind, color, x, y, size, angle=0, *, upright=False):
+    pixels = icon_pixels(kind, color, round(size * DPI / 72), angle, upright=upright)
     h, w = pixels.shape[:2]
     dx, dy = size * w / max(h, w) / 2, size * h / max(h, w) / 2
     p.art.imshow(
@@ -218,6 +221,11 @@ def icon(p, kind, color, x, y, size, angle=0):
         zorder=3,
         resample=True,
     )
+
+
+def upright_icon(p, kind, color, x, y, size):
+    """Draw the original orientation, with CDR3 tips down and the groove up."""
+    icon(p, kind, color, x, y, size, upright=True)
 
 
 def crossed(p, left, right, top, bottom, size, labeled=True):
@@ -1869,6 +1877,161 @@ def graphical_abstract():
     return fig
 
 
+def workflow_design(p):
+    _tile(p.art, 0.5, 20, 117, 195, WHITE, GUIDE)
+    _tile(p.art, 122, 20, 119.5, 195, WHITE, GUIDE)
+    p.text(8, 33, "Docked complex", 8, weight="bold")
+    p.text(130, 33, "Crossed 2×2", 8, weight="bold")
+
+    # The receptor ends at y=121 and the pHLA begins at y=126.
+    upright_icon(p, "tcr", "blue", 30, 90, 62)
+    upright_icon(p, "phla", "blue", 31, 152, 52)
+    p.text(30, 50, "TCR α/β", 7.5, ha="center")
+    p.text(31, 190, "pHLA", 7.5, ha="center")
+
+    p.art.plot([49, 56, 62], [116, 99, 99], color=SLATE, lw=0.7, zorder=4)
+    point(p.art, 49, 116, SLATE, ms=1.8)
+    p.note(59, 67, "CDR1/2 ↔ HLA", color=INK)
+    p.note(59, 80, "Scaffold offset")
+    p.text(59, 91, "aᵣ + φ", 7.5)
+    p.art.plot([37, 54, 61, 66], [123, 123, 135, 135], color=TEAL, lw=0.7, zorder=4)
+    point(p.art, 37, 123, TEAL, ms=1.8)
+    p.note(58, 146, "CDR3 ↔ peptide", color=INK)
+    p.note(58, 159, "Specificity τᵣₚ", color=TEAL)
+
+    center = 182
+    p.note(center, 52, "Shared HLA h₀", ha="center")
+    crossed(p, 156, 208, 78, 130, 21)
+    for x, label, color, style in (
+        (130, "Cognate", BLUE, "-"),
+        (184, "Swapped", ORANGE, (0, (3, 2))),
+    ):
+        p.art.plot([x, x + 8], [153, 153], color=color, lw=1, ls=style)
+        p.note(x + 11, 153, label)
+    _tile(p.art, 123.5, 171, 116.5, 37, COOL_ZONE, radius=7)
+    p.text(center, 182, "C(s) = s₁₁ + s₂₂ − s₁₂ − s₂₁", 7.5, ha="center", weight="bold")
+    p.note(center, 197, "Partner & HLA baselines cancel", ha="center", color=BLUE)
+
+
+def workflow_folding(p):
+    center = p.w / 2
+    _tile(p.art, 0.5, 20, p.w - 1, 55, mpl.colors.to_rgba(GUIDE, 0.4), GUIDE)
+    p.text(center, 33, "Controlled 5-chain inputs", 8.5, weight="bold", ha="center")
+    p.text(center, 51, "Cached single-chain MSAs · Templates ON / OFF", ha="center")
+    p.text(center, 64, "5 samples + 3 WT seeds", ha="center")
+    _arrow(p.art, (center, 77), (center, 90), SLATE)
+
+    _tile(p.art, 0.5, 93, p.w - 1, 43, COOL_ZONE, LIGHT)
+    p.text(
+        center,
+        106,
+        "Ternary structure prediction",
+        8.5,
+        weight="bold",
+        ha="center",
+        color=BLUE,
+    )
+    p.text(center, 123, "AlphaFold 3 (v3.0.3) + 5 comparator models", ha="center")
+
+    readouts = [
+        ("Global", "−PAE, ipTM", "pDockQ2", TEAL),
+        ("Local 3D", "H-bonds <3.5 Å", "C–C <4.5 Å", ORANGE),
+        ("Coordinates", "CDR3 RMSD", "vs 3-seed WT", BLUE),
+    ]
+    card_width, gap = 76, 6.5
+    p.art.plot([center, center], [136, 147], color=SLATE, lw=0.7)
+    stem(p.art, center - card_width - gap, center + card_width + gap, 147, SLATE, 0.7)
+    for i, (title, first, second, color) in enumerate(readouts):
+        x = 0.5 + i * (card_width + gap)
+        cx = x + card_width / 2
+        _arrow(p.art, (cx, 147), (cx, 157), SLATE)
+        _tile(p.art, x, 160, card_width, 55, WHITE, GUIDE)
+        p.art.plot([x + 4, x + card_width - 4], [161.5, 161.5], color=color, lw=2)
+        p.text(cx, 175, title, 8.3, weight="bold", ha="center")
+        p.text(cx, 192, first, ha="center")
+        p.text(cx, 205, second, ha="center")
+
+
+def workflow_tiers(p):
+    tiers = [
+        (
+            BLUE,
+            "Repertoire networks",
+            "153,711 same-HLA tetrads · 4,955 cross-reactive",
+        ),
+        (
+            TEAL,
+            "Fixed-HLA cellular & yeast",
+            "CD69 (40, 74) · B27 yeast (448) · A*02 swaps (900)",
+        ),
+        (ORANGE, "Soluble thermodynamics", "46 ΔΔΔG cycles (ATLAS/SKEMPI) · 197 MD"),
+        (
+            SLATE,
+            "Crystallographic controls",
+            "24 WT–mutant pairs × 3-seed sham · 269 PDBs",
+        ),
+    ]
+    for tier, (color, title, summary) in enumerate(tiers, start=1):
+        y = 20 + (tier - 1) * 46
+        _tile(p.art, 0.5, y, p.w - 1, 39, WHITE, GUIDE)
+        _tile(p.art, 8, y + 9, 20, 21, color, radius=8)
+        p.text(18, y + 19.5, str(tier), 9, ha="center", color=WHITE, weight="bold")
+        p.text(36, y + 12, title, 8.3, weight="bold")
+        p.text(36, y + 27, summary, 7.4)
+
+
+def workflow_regimes(p):
+    regimes = [
+        (
+            "Partner & cross-reactivity triage",
+            "Strong",
+            TEAL,
+            COOL_ZONE,
+            "Crossed −PAE/ipTM AUROC 0.76–0.96",
+            "Cross-reactive |ΔΔPAE|: 2.7 vs 7.3 Å",
+        ),
+        (
+            "Polarity-variant peptide screens",
+            "Conditional",
+            BLUE,
+            COOL_ZONE,
+            "3D C–C <4.5 Å resists 1D flip (0.72–0.78)",
+            "Compact features beat large models",
+        ),
+        (
+            "Mutational ΔΔΔG & loop shifts",
+            "Limit",
+            ORANGE,
+            WARM_ZONE,
+            "Static ΔΔΔG near mean (1.06 vs 1.07)",
+            "CDR3 error 2.7–7.0 Å; WT jitter +0.76 Å",
+        ),
+    ]
+    for i, (title, status, color, tint, first, second) in enumerate(regimes):
+        y = 20 + i * 61
+        _tile(p.art, 0.5, y, p.w - 1, 55, WHITE, GUIDE)
+        p.text(9, y + 13, title, 8.3, weight="bold")
+        _tile(p.art, p.w - 63, y + 5, 55, 16, tint, color, radius=8)
+        p.text(p.w - 35.5, y + 13, status, 7.2, ha="center", color=color, weight="bold")
+        p.text(9, y + 31, first)
+        p.text(9, y + 44, second)
+
+
+def figure_workflow():
+    fig = canvas(440)
+    workflow_design(
+        Layout(fig, "A", (8, 8, 250, 224), "Scaffold Baseline and Crossed Design")
+    )
+    workflow_folding(
+        Layout(fig, "B", (260, 8, 502, 224), "AlphaFold 3 Folding and Readouts")
+    )
+    workflow_tiers(Layout(fig, "C", (8, 234, 250, 432), "Four-Tier Resolution Ladder"))
+    workflow_regimes(
+        Layout(fig, "D", (260, 234, 502, 432), "Diagnostic Regimes for TCR Engineering")
+    )
+    return fig
+
+
 BUILDERS = {
     "fig1_identifiability_concept": figure_one,
     "fig2_repertoire_cycles": figure_two,
@@ -1876,6 +2039,7 @@ BUILDERS = {
     "fig4_biophysical_cycles": figure_four,
     "fig5_template_ablation": figure_five,
     "graphical_abstract": graphical_abstract,
+    "fig_crossed_workflow": figure_workflow,
 }
 
 

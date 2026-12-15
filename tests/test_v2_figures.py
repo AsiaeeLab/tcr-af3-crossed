@@ -21,6 +21,7 @@ from src import plot_figures_v2 as figures  # noqa: E402
 
 FIGURES = DEPOSIT.parent / "paper" / "figures"
 PAGES = [
+    ("fig_crossed_workflow", 440, 4),
     ("fig1_identifiability_concept", 448, 5),
     ("fig2_repertoire_cycles", 476, 6),
     ("fig3_wang_b27_gain", 484, 6),
@@ -80,7 +81,11 @@ def test_publication_pdf(name, height, panel_count):
         if name == "graphical_abstract":
             text = " ".join(page.get_text().split())
             assert "Training mean 1.07 seq+local 1.06 Out-of-family RMSE (kcal/mol)" in text
-        if name in ("fig1_identifiability_concept", "graphical_abstract"):
+        if name in (
+            "fig_crossed_workflow",
+            "fig1_identifiability_concept",
+            "graphical_abstract",
+        ):
             assert page.get_images()
 
 
